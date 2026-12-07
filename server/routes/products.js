@@ -5,11 +5,11 @@
  *   PATCH  /api/products/:id                  - sửa, cập nhật tồn kho (Quản lý)
  *   DELETE /api/products/:id                  - xóa (Quản lý)
  *   GET    /api/reviews?productId=            - công khai
- *   POST   /api/reviews                       - gửi đánh giá (ai cũng gửi được, đã đăng nhập thì gắn tài khoản)
+ *   POST   /api/reviews                       - gửi đánh giá (khách; đã đăng nhập thì gắn tài khoản; Quản lý không gửi)
  */
 import { Router } from 'express';
 import { fromRow, insert, update } from '../db.js';
-import { requireManager, httpError } from '../auth.js';
+import { ROLES, requireManager, httpError } from '../auth.js';
 
 const isInt = (value, min = 0) => Number.isInteger(Number(value)) && Number(value) >= min && value !== '' && value !== null;
 
@@ -80,6 +80,7 @@ export function reviewRoutes({ db }) {
     });
 
     router.post('/', async (req, res) => {
+        if (req.user?.role === ROLES.MANAGER) throw httpError(403, 'Tài khoản Quản lý không gửi đánh giá sản phẩm.');
         const author = String(req.body.author || '').trim();
         const comment = String(req.body.comment || '').trim();
         const rating = Number(req.body.rating);

@@ -175,6 +175,9 @@ it('đơn hàng: tra cứu cần đúng SĐT; khách chỉ thấy đơn của m�
     assert.deepEqual(myOrders.map(o => o.id), [mine.body.id]);
     const manager = await login('admin', 'quanly123');
     assert.ok((await call('GET', '/orders', undefined, manager)).body.length >= 3);
+    // Quản lý chỉ quản lý, không đặt hàng / viết đánh giá
+    assert.equal((await call('POST', '/orders', orderBody({ code: 'M4NAGERX' }), manager)).status, 403);
+    assert.equal((await call('POST', '/reviews', { productId: '2', author: 'QL', rating: 5, comment: 'x' }, manager)).status, 403);
 
     // khách chỉ được đánh dấu đã gửi email; không tự duyệt đơn
     assert.equal((await call('PATCH', `/orders/${mine.body.id}`, { emailSent: true })).body.emailSent, true);

@@ -57,7 +57,6 @@ export function createAdmin(ctx) {
                     </div>
                     <div class="admin-head-actions">
                         ${canAskNotify() ? '<button type="button" class="btn btn-secondary" id="admin-notify-btn">Bật thông báo trình duyệt</button>' : ''}
-                        <a href="#/" class="btn btn-secondary">Xem trang web</a>
                         <button type="button" class="btn btn-secondary" id="admin-logout-btn">Đăng xuất</button>
                     </div>
                 </div>
@@ -536,7 +535,6 @@ export function createAdmin(ctx) {
                     ${input('contactEmail', 'Email liên hệ', 'type="email" maxlength="100"')}
                 </div>
                 <div class="form-actions">
-                    <a href="#/" class="btn btn-secondary">Xem trang chủ</a>
                     <button type="submit" class="btn">Lưu nội dung</button>
                 </div>
             </form>

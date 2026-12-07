@@ -193,6 +193,11 @@ let pageTimer = null; // hiệu ứng chữ chạy ở banner
 
 async function router() {
     const hash = window.location.hash || '#/';
+    // Tài khoản Quản lý không xem sản phẩm / đặt hàng như khách: mọi trang của khách đưa về trang quản lý
+    if (auth.isManager() && !hash.startsWith('#/admin')) {
+        window.location.replace('#/admin');
+        return;
+    }
     const currentRender = ++renderId;
     clearInterval(pageTimer);
     admin.stop(); // rời trang quản lý thì dừng tự cập nhật
@@ -973,7 +978,13 @@ function updateAccountLink() {
     const user = auth.currentUser();
     const link = document.getElementById('account-link');
     const label = document.getElementById('account-label');
-    if (user) {
+    // Quản lý chỉ dùng trang quản lý: ẩn tìm kiếm, giỏ hàng, yêu thích, danh mục, chat (CSS body.is-manager)
+    document.body.classList.toggle('is-manager', auth.isManager());
+    if (auth.isManager()) {
+        link.href = '#/admin';
+        link.setAttribute('aria-label', 'Trang quản lý');
+        label.innerHTML = 'Trang<br>quản lý';
+    } else if (user) {
         const firstName = String(user.name || '').trim().split(/\s+/).pop();
         link.href = '#/tai-khoan';
         link.setAttribute('aria-label', `Tài khoản của ${user.name}`);

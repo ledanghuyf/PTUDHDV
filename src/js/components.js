@@ -839,8 +839,8 @@ function HeroArt() {
                 <rect x="198" y="112" width="34" height="9" rx="3" fill="url(#roseGold)"/>
                 <rect x="148" y="170" width="68" height="182" rx="20" fill="url(#milk)" stroke="#F4C3D6" stroke-width="2"/>
                 <rect x="160" y="230" width="44" height="76" rx="6" fill="#fff" stroke="#F06C9B" stroke-width="1.5"/>
-                <text x="182" y="262" text-anchor="middle" font-family="Georgia, serif" font-size="11" font-weight="700" fill="#C92F6F">BODY</text>
-                <text x="182" y="278" text-anchor="middle" font-family="Georgia, serif" font-size="9" fill="#C92F6F">LOTION</text>
+                <text x="182" y="262" text-anchor="middle" font-family="'Be Vietnam Pro', sans-serif" font-size="11" font-weight="700" fill="#C92F6F">BODY</text>
+                <text x="182" y="278" text-anchor="middle" font-family="'Be Vietnam Pro', sans-serif" font-size="9" fill="#C92F6F">LOTION</text>
             </g>
 
             <!-- Lọ serum ống nhỏ giọt + vệt sáng lướt qua thân chai -->
@@ -851,15 +851,15 @@ function HeroArt() {
                 <rect x="234" y="210" width="84" height="142" rx="22" fill="url(#glass)" opacity="0.95"/>
                 <g clip-path="url(#serumClip)"><rect class="serum-shine" x="200" y="200" width="36" height="170" fill="url(#shine)" transform="skewX(-18)"/></g>
                 <rect x="252" y="262" width="56" height="48" rx="6" fill="#fff" opacity="0.92"/>
-                <text x="280" y="285" text-anchor="middle" font-family="Georgia, serif" font-size="12" font-weight="700" fill="#C92F6F">SERUM</text>
-                <text x="280" y="300" text-anchor="middle" font-family="Georgia, serif" font-size="8" fill="#7D5F6D">Vitamin C</text>
+                <text x="280" y="285" text-anchor="middle" font-family="'Be Vietnam Pro', sans-serif" font-size="12" font-weight="700" fill="#C92F6F">SERUM</text>
+                <text x="280" y="300" text-anchor="middle" font-family="'Be Vietnam Pro', sans-serif" font-size="8" fill="#7D5F6D">Vitamin C</text>
             </g>
 
             <!-- Hũ kem -->
             <g class="hero-item item-cream">
                 <rect x="338" y="300" width="122" height="52" rx="12" fill="url(#milk)" stroke="#F4C3D6" stroke-width="2"/>
                 <rect x="338" y="316" width="122" height="18" fill="#C92F6F" opacity="0.88"/>
-                <text x="399" y="329" text-anchor="middle" font-family="Georgia, serif" font-size="10" letter-spacing="3" fill="#fff">CREAM</text>
+                <text x="399" y="329" text-anchor="middle" font-family="'Be Vietnam Pro', sans-serif" font-size="10" letter-spacing="3" fill="#fff">CREAM</text>
                 <rect x="332" y="274" width="134" height="30" rx="10" fill="url(#roseGold)"/>
             </g>
 
@@ -876,7 +876,7 @@ function HeroArt() {
                 <g transform="rotate(-6 420 372)">
                     <path d="M352 360h124a12 12 0 0 1 0 24H352l-10-4v-16z" fill="#fff" stroke="#F4C3D6" stroke-width="2"/>
                     <rect x="476" y="362" width="26" height="20" rx="4" fill="#F06C9B"/>
-                    <text x="410" y="376" text-anchor="middle" font-family="Georgia, serif" font-size="9" font-weight="700" fill="#C92F6F">SPF 50+</text>
+                    <text x="410" y="376" text-anchor="middle" font-family="'Be Vietnam Pro', sans-serif" font-size="9" font-weight="700" fill="#C92F6F">SPF 50+</text>
                 </g>
             </g>
 

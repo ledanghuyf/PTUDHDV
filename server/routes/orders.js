@@ -1,6 +1,6 @@
 /**
  * API đơn hàng
- *   POST  /api/orders                     - đặt hàng (khách vãng lai hoặc đã đăng nhập)
+ *   POST  /api/orders                     - đặt hàng (khách vãng lai hoặc khách hàng đã đăng nhập; Quản lý không đặt)
  *   GET   /api/orders                     - Quản lý: tất cả đơn; khách hàng: đơn của mình
  *   GET   /api/orders/lookup?code=&phone= - tra cứu đơn bằng mã đơn + số điện thoại (công khai)
  *   GET   /api/orders/:id                 - xem một đơn (id ngẫu nhiên, khó đoán; dùng cho trang "Đặt hàng thành công")
@@ -63,6 +63,8 @@ export function orderRoutes({ db }) {
     const getOrder = async id => (await loadOrders(db, 'WHERE id = ?', [id]))[0] || null;
 
     router.post('/', async (req, res) => {
+        // Tài khoản Quản lý chỉ dùng để quản lý cửa hàng, không mua hàng
+        if (req.user?.role === ROLES.MANAGER) throw httpError(403, 'Tài khoản Quản lý không dùng để đặt hàng. Vui lòng dùng tài khoản khách hàng.');
         const customer = readCustomer(req.body.customerInfo);
         const wanted = Array.isArray(req.body.items) ? req.body.items : [];
         if (!wanted.length || wanted.length > 50) throw httpError(400, 'Giỏ hàng trống hoặc quá nhiều sản phẩm.');
