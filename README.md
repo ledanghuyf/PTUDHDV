@@ -160,8 +160,11 @@ Kiểm tra API cần MySQL đang chạy; MySQL tắt thì nhóm này được b�
   Client ID, còn hạn, email đã xác minh. Tài khoản tạo bằng Google không có mật khẩu (lưu `googleId`).
 - API key Gemini để trong Script Properties của Apps Script, không nằm trong mã web hay GitHub; script giới hạn
   số lượt hỏi mỗi phút và chỉ trả về id sản phẩm có thật.
-- Hạn chế còn lại: chạy HTTP trên máy cá nhân (đưa lên mạng cần HTTPS); chưa giới hạn số lần đăng nhập sai;
-  trang "Đặt hàng thành công" (`#/order/<id>`) xem được bằng id đơn (id ngẫu nhiên, khó đoán).
+- Duyệt / hủy đơn chạy trong một giao dịch có khóa dòng: 2 Quản lý bấm cùng lúc thì chỉ 1 người thành công,
+  kho không bị trừ 2 lần; kho không đủ thì báo lỗi và không trừ gì.
+- Đăng nhập sai 5 lần trong 15 phút (theo tài khoản + IP) thì tạm khóa đăng nhập tài khoản đó 15 phút.
+- Hạn chế còn lại: chạy HTTP trên máy cá nhân (đưa lên mạng cần HTTPS); bộ đếm đăng nhập sai nằm trong bộ nhớ server
+  (khởi động lại server thì đếm lại); trang "Đặt hàng thành công" (`#/order/<id>`) xem được bằng id đơn (id ngẫu nhiên, khó đoán).
 
 ## Quy trình đặt hàng & duyệt đơn
 
@@ -203,7 +206,9 @@ Dữ liệu mẫu ban đầu: [`database/seed.json`](database/seed.json) (100 s�
 | POST | `/api/orders` | Công khai | Đặt hàng (server tính tiền, kiểm kho, mã giảm giá) |
 | GET | `/api/orders` | Đã đăng nhập | Quản lý: tất cả đơn; khách: đơn của mình |
 | GET | `/api/orders/lookup?code=&phone=` | Công khai | Tra cứu đơn (phải đúng SĐT) |
-| GET, PATCH | `/api/orders/:id` | Công khai / Quản lý | Xem đơn / duyệt, hủy, đã giao |
+| GET | `/api/orders/:id` | Công khai | Xem một đơn (trang "Đặt hàng thành công") |
+| POST | `/api/orders/:id/approve`, `/cancel`, `/deliver` | Quản lý | Duyệt (trừ kho) / từ chối (hoàn kho nếu cần) / đã giao — mỗi thao tác là một giao dịch |
+| PATCH | `/api/orders/:id` | Quản lý (khách: chỉ `emailSent`) | Sửa trạng thái thanh toán / đánh dấu đã gửi email |
 | GET | `/api/coupons/check?code=` | Công khai | Kiểm tra một mã giảm giá |
 | GET, POST, PATCH, DELETE | `/api/coupons`, `/api/coupons/:id` | Quản lý | Quản lý mã giảm giá |
 | GET, PATCH | `/api/settings` | Công khai / Quản lý | Xem / sửa nội dung trang |
