@@ -14,6 +14,5 @@ export const LOCAL = {
     },
     // URL Web app Google Apps Script: gửi email xác nhận đơn + chatbot AI (xem setup/email-script/README.md)
     emailScriptUrl: '',
-    // OAuth Client ID cho "Đăng nhập với Google", dạng '1234-abc.apps.googleusercontent.com' (xem README.md)
-    googleClientId: '',
+    // Client ID "Đăng nhập với Google" đặt ở GOOGLE_CLIENT_ID trong file .env của server (xem README.md)
 };

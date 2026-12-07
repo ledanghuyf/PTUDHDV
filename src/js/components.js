@@ -25,7 +25,7 @@ export const isPendingOrder = order => order.status === ORDER_STATUS.PENDING || 
 // Dùng chung cho thuộc tính pattern (cờ v) và kiểm tra JS (cờ u)
 export const ADDRESS_LINE_PATTERN = String.raw`(?=.*[\p{L}\d])[\p{L}\d\s\/.,'\-]{3,120}`;
 
-// Danh mục sản phẩm (id khớp với trường category trong db.json)
+// Danh mục sản phẩm (id khớp với cột category của bảng products)
 export const CATEGORIES = [
     { id: 'serum', name: 'Serum' },
     { id: 'kem-duong', name: 'Kem Dưỡng' },
@@ -371,7 +371,7 @@ export function ProductDetail(product, reviews) {
     `;
 }
 
-// Mô tả trong db.json là văn bản thường hoặc HTML (h3, p, ul, li, strong...) do cửa hàng soạn
+// Mô tả sản phẩm trong CSDL là văn bản thường hoặc HTML (h3, p, ul, li, strong...) do cửa hàng soạn
 function DescriptionBody(text) {
     const body = text.trim().startsWith('<') ? sanitizeHtml(text) : `<p>${escapeHtml(text)}</p>`;
     return `<div class="description-body">${body}</div>`;
@@ -955,7 +955,7 @@ function PromoTiles(products) {
 
 /**
  * Trang chủ
- * @param {Object} settings - Nội dung banner do Quản lý chỉnh (db.json → settings)
+ * @param {Object} settings - Nội dung banner do Quản lý chỉnh (bảng settings)
  * @param {string[]} brands - Thương hiệu cho dải chạy ngang
  * @param {Array} products - Sản phẩm (để dựng ô khuyến mãi)
  */

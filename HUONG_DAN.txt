@@ -2,28 +2,39 @@
   HUONG DAN CHAY UNG DUNG - COSMETICS STORE
 ========================================
 
-BUOC 1: CAI NODE.JS (chi 1 lan)
---------------------------------
-Tai tai https://nodejs.org (ban 18 tro len), cai dat xong mo lai cua so lenh.
-Kiem tra:   node -v
+BUOC 1: CAI DAT (chi 1 lan)
+---------------------------
+- Node.js ban 22 tro len: https://nodejs.org  (kiem tra: node -v)
+- XAMPP (co MySQL): https://www.apachefriends.org
 
 
-BUOC 2: CAI THU VIEN (chi 1 lan)
---------------------------------
+BUOC 2: BAT MYSQL
+-----------------
+Mo XAMPP Control Panel -> bam Start o dong MySQL.
+(De MySQL chay suot luc dung web.)
+
+
+BUOC 3: CAI THU VIEN + TAO CSDL (chi 1 lan)
+-------------------------------------------
 Mo CMD / PowerShell tai thu muc du an va chay:
 
     npm install
+    npm run db:init
+
+Lenh db:init tao CSDL "mypham", 7 bang va nap 100 san pham mau.
 
 
-BUOC 3: CHAY UNG DUNG
+BUOC 4: CHAY UNG DUNG
 ---------------------
     npm start
 
 Mo trinh duyet vao:  http://localhost:3000
 Dung chuong trinh:   bam Ctrl + C trong cua so lenh.
 
-(Lenh nay vua phuc vu trang web, vua lam API du lieu tu src/db.json.
- KHONG mo file index.html bang cach nhap dup.)
+(Server Node.js/Express vua phuc vu trang web, vua cung cap RESTful API
+ /api/..., du lieu luu trong MySQL. KHONG mo file index.html bang cach nhap dup.)
+
+Xem du lieu: Start them Apache trong XAMPP -> http://localhost/phpmyadmin -> CSDL mypham
 
 
 TAI KHOAN DUNG THU
@@ -35,8 +46,11 @@ TAI KHOAN DUNG THU
 
 LOI THUONG GAP
 --------------
-- "Khong the tai danh sach san pham": chua chay npm start.
-- "EADDRINUSE": cong 3000 dang bi chuong trinh khac dung, tat no roi chay lai.
+- "Khong ket noi duoc MySQL": chua Start MySQL trong XAMPP.
+- "Chua co CSDL" / "chua co bang": chay npm run db:init.
+- "Khong ket noi duoc may chu" tren web: chua chay npm start.
+- Cong 3000 dang bi dung: tat chuong trinh khac (server cu) roi chay lai.
+- Muon xoa du lieu thu, ve du lieu goc: npm run db:init -- --reset
 - Sua code khong thay doi: bam Ctrl + Shift + R tren trinh duyet.
 
-Huong dan day du, cau hinh ma QR chuyen khoan va email: xem README.md
+Huong dan day du, cau hinh ma QR chuyen khoan, email, chatbot, dang nhap Google: xem README.md

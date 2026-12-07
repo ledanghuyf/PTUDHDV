@@ -13,9 +13,9 @@ export const SHOP = {
 
     // URL Web app Google Apps Script: gửi email xác nhận đơn + chatbot tư vấn AI (điền trong config.local.js)
     emailScriptUrl: '',
-    // OAuth Client ID cho nút "Đăng nhập với Google" (điền trong config.local.js)
+    // OAuth Client ID cho nút "Đăng nhập với Google": server gửi xuống qua /api/config (GOOGLE_CLIENT_ID trong .env)
     googleClientId: '',
-    // Tài khoản khách hàng & quản lý lưu trong db.json (bảng "users"), đăng nhập ở #/dang-nhap — xem auth.js
+    // Tài khoản khách hàng & quản lý lưu trong bảng users (MySQL), đăng nhập ở #/dang-nhap — xem server/auth.js
 };
 
 /** Ghép thông tin riêng từ config.local.js (nếu có) vào SHOP */
@@ -24,13 +24,12 @@ export async function loadLocalConfig() {
         const { LOCAL } = await import('./config.local.js');
         Object.assign(SHOP.bank, LOCAL.bank || {});
         if (LOCAL.emailScriptUrl) SHOP.emailScriptUrl = LOCAL.emailScriptUrl;
-        if (LOCAL.googleClientId) SHOP.googleClientId = LOCAL.googleClientId;
     } catch {
         // Chưa có config.local.js (VD: vừa tải code từ GitHub) → chạy không có QR chuyển khoản / email
     }
 }
 
-// Nội dung mặc định khi db.json chưa có "settings" (Quản lý sửa ở #/admin/settings)
+// Nội dung mặc định khi bảng settings chưa có giá trị (Quản lý sửa ở #/admin/settings)
 export const DEFAULT_SETTINGS = {
     announcement: '',
     heroEyebrow: 'Mỹ phẩm · Skincare · Makeup',

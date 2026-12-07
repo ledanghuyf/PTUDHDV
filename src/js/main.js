@@ -573,7 +573,7 @@ function showUndo(message, onUndo) {
 
 // Bỏ 0/O, 1/I/L để khách không gõ nhầm khi tự nhập nội dung chuyển khoản
 const ORDER_CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-// Ký tự đầu luôn là chữ: json-server đổi "?code=12345678" thành số, mã toàn chữ số sẽ không tra cứu được
+// Ký tự đầu luôn là chữ để mã đơn không bị nhầm với số (server cũng kiểm tra định dạng này)
 const newOrderCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)),
     (b, i) => ORDER_CODE_CHARS[b % (i === 0 ? 23 : ORDER_CODE_CHARS.length)]).join('');
 
@@ -827,21 +827,15 @@ async function handleCheckoutSubmit(event, state, address) {
             return;
         }
 
+        // Server tự tính lại tiền, kiểm tồn kho/mã giảm giá, gắn tài khoản theo token và đặt trạng thái "Chờ duyệt";
+        // totalAmount gửi kèm để server báo lại nếu số tiền khách đang thấy không còn đúng
         const order = await api.createOrder({
             code: state.orderCode,
             customerInfo,
-            items: orderItems,
-            subtotal: totals.subtotal,
-            discount: totals.discount,
+            items: orderItems.map(({ id, name, quantity }) => ({ id, name, quantity })),
             couponCode: coupon ? coupon.code : null,
-            shippingFee: totals.shippingFee,
             totalAmount: totals.total,
             paymentMethod,
-            paymentStatus: 'Chưa thanh toán',
-            status: ui.ORDER_STATUS.PENDING,
-            stockApplied: false, // Quản lý duyệt mới trừ kho
-            userId: auth.currentUser()?.id || null, // đơn của thành viên hiện ở trang Tài khoản
-            timestamp: new Date().toISOString()
         });
 
         cart.clearCart();
@@ -858,7 +852,7 @@ async function handleCheckoutSubmit(event, state, address) {
         window.location.hash = `#/order/${order.id}`;
     } catch (error) {
         console.error('Lỗi không thể gửi đơn hàng:', error);
-        toast('Đã có lỗi xảy ra khi đặt hàng. Vui lòng thử lại!', 'error');
+        toast(error.message || 'Đã có lỗi xảy ra khi đặt hàng. Vui lòng thử lại!', 'error');
         setBusy(false);
     }
 }
@@ -944,11 +938,9 @@ async function lookupView() {
             btn.disabled = true;
             const result = document.getElementById('lookup-result');
             try {
-                const order = await api.findOrderByCode(form.code.value.trim().replace(/^#/, '').toUpperCase())
-                    || await api.findOrderByCode(form.code.value.trim().replace(/^#/, ''));
-                // Chỉ hiện đơn khi số điện thoại khớp để người khác không xem được đơn của bạn
-                const match = order && normalizePhone(order.customerInfo?.phone) === normalizePhone(form.phone.value) ? order : null;
-                result.innerHTML = ui.OrderLookupResult(match);
+                // Server chỉ trả đơn khi số điện thoại khớp, để người khác không xem được đơn của bạn
+                const order = await api.findOrderByCode(form.code.value.trim(), normalizePhone(form.phone.value));
+                result.innerHTML = ui.OrderLookupResult(order);
             } catch (error) {
                 toast(error.message, 'error');
             } finally {
@@ -993,8 +985,8 @@ function updateAccountLink() {
     }
 }
 
-function afterLogin(user) {
-    auth.setSession(user);
+function afterLogin({ user, token }) {
+    auth.setSession(user, token);
     updateAccountLink();
     const next = NEXT_PAGES[hashParams().get('next')];
     window.location.hash = next && (next !== '#/admin' || auth.isManager()) ? next
@@ -1051,26 +1043,12 @@ async function mountGoogleButton(mode) {
     });
 }
 
-/** Google trả về ID token → tìm tài khoản theo email (liên kết nếu có) hoặc tạo tài khoản khách hàng mới */
+/** Google trả về ID token → server xác minh với Google, rồi tìm / liên kết / tạo tài khoản */
 async function handleGoogleCredential({ credential }) {
     try {
-        const profile = auth.parseGoogleCredential(credential, SHOP.googleClientId);
-        let user = await api.findUser(profile.email);
-        if (!user) {
-            user = await api.createUser({
-                name: profile.name,
-                email: profile.email,
-                role: auth.ROLES.CUSTOMER,
-                googleId: profile.googleId,
-                createdAt: new Date().toISOString(),
-            });
-            toast('Tạo tài khoản bằng Google thành công! 🎉');
-        } else {
-            if (user.googleId && user.googleId !== profile.googleId) throw new Error('Email này đã liên kết với một tài khoản Google khác.');
-            if (!user.googleId) user = await api.updateUser(user.id, { googleId: profile.googleId });
-            toast(`Xin chào ${user.name}! 💕`);
-        }
-        afterLogin(user);
+        const session = await api.loginWithGoogle(credential);
+        toast(`Xin chào ${session.user.name}! 💕`);
+        afterLogin(session);
     } catch (error) {
         toast(error.message, 'error');
     }
@@ -1083,20 +1061,13 @@ function bindLoginForm() {
         const btn = form.querySelector('button[type="submit"]');
         btn.disabled = true;
         try {
-            const user = await api.findUser(form.identifier.value);
-            if (user && !user.passwordHash && user.googleId) {
-                toast('Tài khoản này được tạo bằng Google, bạn bấm nút "Đăng nhập với Google" nhé.', 'info');
-                return;
-            }
-            if (!(await auth.verifyPassword(form.password.value, user))) {
-                toast('Sai tài khoản hoặc mật khẩu.', 'error');
-                form.password.value = '';
-                return;
-            }
-            toast(`Xin chào ${user.name}! 💕`);
-            afterLogin(user);
+            // Server kiểm tra mật khẩu và cấp token
+            const session = await api.login(form.identifier.value, form.password.value);
+            toast(`Xin chào ${session.user.name}! 💕`);
+            afterLogin(session);
         } catch (error) {
             toast(error.message, 'error');
+            form.password.value = '';
         } finally {
             btn.disabled = false;
         }
@@ -1122,18 +1093,10 @@ function bindRegisterForm() {
         const btn = form.querySelector('button[type="submit"]');
         btn.disabled = true;
         try {
-            if (await api.findUser(data.email)) return toast('Email này đã được đăng ký. Bạn đăng nhập nhé!', 'error');
-            if (await api.findUser(data.phone)) return toast('Số điện thoại này đã được đăng ký.', 'error');
-            const salt = auth.randomSalt();
-            const user = await api.createUser({
-                ...data,
-                role: auth.ROLES.CUSTOMER, // đăng ký chỉ tạo khách hàng; quyền quản lý do Quản lý cấp
-                salt,
-                passwordHash: await auth.hashPassword(password, salt),
-                createdAt: new Date().toISOString(),
-            });
+            // Server kiểm tra trùng email/SĐT, băm mật khẩu và chỉ tạo tài khoản khách hàng
+            const session = await api.register({ ...data, password });
             toast('Tạo tài khoản thành công! 🎉');
-            afterLogin(user);
+            afterLogin(session);
         } catch (error) {
             toast(error.message, 'error');
         } finally {
@@ -1148,10 +1111,10 @@ async function accountView() {
         window.location.hash = '#/dang-nhap?next=account';
         return null;
     }
-    // Lấy bản mới nhất (Quản lý có thể vừa đổi quyền)
+    // Lấy bản mới nhất (Quản lý có thể vừa đổi quyền); token hết hạn → mời đăng nhập lại
     const [user, orders] = await Promise.all([
-        api.findUser(session.email || session.username || session.phone).catch(() => null),
-        api.getOrdersByUser(session.id),
+        api.getMe().catch(() => null),
+        api.getMyOrders().then(list => list.filter(o => o.userId === session.id)).catch(() => []),
     ]);
     if (!user) {
         auth.clearSession();
@@ -1305,7 +1268,12 @@ async function init() {
     wishlist.updateWishCount();
     updateAccountLink();
     // Nội dung do Quản lý chỉnh; lỗi tải thì dùng mặc định để trang vẫn chạy
-    applySettings(await api.getSettings().catch(() => ({})));
+    const [shopSettings, publicConfig] = await Promise.all([
+        api.getSettings().catch(() => ({})),
+        api.getPublicConfig().catch(() => ({})), // Client ID đăng nhập Google (GOOGLE_CLIENT_ID trong .env)
+    ]);
+    SHOP.googleClientId = publicConfig.googleClientId || '';
+    applySettings(shopSettings);
     // Chỉ hiện nút "Tư vấn AI" khi script đã có API key Gemini (không chặn trang trong lúc chờ)
     if (isChatConfigured()) api.getScriptStatus().then(status => status.chatbot && initChat()).catch(() => {});
     router();

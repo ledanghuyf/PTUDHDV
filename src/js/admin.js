@@ -3,8 +3,7 @@
  * Đơn hàng (duyệt/hủy/giao), Sản phẩm (thêm/sửa/xóa), Mã giảm giá, Nội dung trang (banner, thông báo, phí ship...),
  * Tài khoản (xem người dùng, cấp/gỡ quyền quản lý). Đăng nhập dùng chung trang #/dang-nhap (auth.js).
  *
- * Lưu ý: phân quyền chỉ chặn ở giao diện, json-server không có xác thực nên API vẫn mở;
- * muốn bảo mật thật cần backend có đăng nhập + phân quyền.
+ * Server kiểm tra token và quyền Quản lý ở mọi API ghi dữ liệu (server/auth.js); giao diện chỉ ẩn/hiện cho tiện.
  */
 
 import * as api from './api.js';
@@ -102,7 +101,7 @@ export function createAdmin(ctx) {
         // Kiểm tra lại quyền với dữ liệu mới nhất (Quản lý khác có thể vừa gỡ quyền)
         const me = auth.currentUser();
         if (me?.role === auth.ROLES.MANAGER) {
-            const fresh = await api.findUser(me.email || me.username || me.phone).catch(() => null);
+            const fresh = await api.getMe().catch(() => null);
             if (fresh) auth.setSession(fresh);
             else auth.clearSession();
         }

@@ -1,41 +1,54 @@
 /**
- * API Module - Giao tiếp với json-server
+ * API Module - Gọi RESTful API của server (Node.js/Express + MySQL),
+ * API đơn vị hành chính và Google Apps Script (email, chatbot)
  */
 
 import { SHOP } from './config.js';
+import { currentUser, clearSession } from './auth.js';
 
-// Đổi cổng ở đây nếu chạy json-server ở cổng khác
-const BASE_URL = 'http://localhost:3000';
+// Server phục vụ cả giao diện lẫn API nên dùng đường dẫn tương đối, chạy ở cổng nào cũng được
+const BASE_URL = '/api';
 
 /**
- * Gọi API và trả về JSON; lỗi mạng/HTTP được ghi log và đổi thành thông báo tiếng Việt
+ * Gọi API (tự gửi kèm token nếu đã đăng nhập) và trả về JSON.
+ * Lỗi từ server (VD: "Sản phẩm chỉ còn 2 trong kho") được giữ nguyên để hiện cho người dùng.
  * @param {string} path - Đường dẫn API (VD: '/products')
- * @param {string} errorMessage - Thông báo hiển thị cho người dùng khi lỗi
+ * @param {string} errorMessage - Thông báo khi server không ghi rõ lỗi
  * @param {Object} [options] - Tùy chọn fetch (method, body...)
  */
-async function request(path, errorMessage, options) {
+async function request(path, errorMessage, options = {}) {
+    const token = currentUser()?.token;
+    const headers = {
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+    let response;
     try {
-        const response = await fetch(`${BASE_URL}${path}`, options);
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        return await response.json();
+        response = await fetch(`${BASE_URL}${path}`, { ...options, headers });
     } catch (error) {
         console.error(errorMessage, error);
-        throw new Error(errorMessage);
+        throw new Error('Không kết nối được máy chủ. Vui lòng kiểm tra server (npm start) rồi thử lại.');
     }
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+        if (response.status === 401 && token) clearSession(); // token hết hạn / tài khoản bị xóa → đăng nhập lại
+        throw Object.assign(new Error(data?.error || errorMessage), { status: response.status });
+    }
+    return data;
 }
 
-// Tùy chọn fetch cho request gửi JSON
-const sendJson = (method, data) => ({
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
-});
+const sendJson = (method, data) => ({ method, body: JSON.stringify(data) });
+
+/** Như request nhưng trả về null khi không tìm thấy (404) */
+const findOrNull = (path, errorMessage) =>
+    request(path, errorMessage).catch(error => { if (error.status === 404) return null; throw error; });
+
+// Cấu hình công khai từ server (Client ID đăng nhập Google)
+export const getPublicConfig = () => request('/config', 'Không thể tải cấu hình.');
 
 // ===== Sản phẩm =====
 export const getAllProducts = () =>
-    request('/products', 'Không thể tải danh sách sản phẩm. Vui lòng kiểm tra kết nối hoặc json-server.');
+    request('/products', 'Không thể tải danh sách sản phẩm. Vui lòng kiểm tra kết nối máy chủ.');
 
 export const getProductById = (id) =>
     request(`/products/${id}`, 'Không thể tải thông tin sản phẩm. Vui lòng thử lại.');
@@ -53,34 +66,32 @@ export const deleteProduct = (id) =>
     request(`/products/${id}`, 'Không thể xóa sản phẩm.', { method: 'DELETE' });
 
 // ===== Tài khoản (khách hàng / quản lý) =====
-/**
- * Tìm tài khoản theo email, số điện thoại hoặc tên đăng nhập
- * @returns {Promise<Object|null>}
- */
-export async function findUser(identifier) {
-    const value = identifier.trim();
-    const email = value.toLowerCase();
-    const phone = value.replace(/\D/g, '');
-    // Lọc ở trình duyệt: json-server đổi "?phone=0911222333" thành số 911222333 nên không khớp SĐT có số 0 đầu.
-    // Lưu ý: tải cả danh sách tài khoản mỗi lần đăng nhập, phù hợp với vài nghìn tài khoản; nhiều hơn cần backend tìm kiếm.
-    const users = await request('/users', 'Không thể kiểm tra tài khoản. Vui lòng thử lại.');
-    return users.find(u => (u.email && u.email === email)
-        || (phone.length >= 10 && u.phone === phone)
-        || (u.username && u.username === value)) || null;
-}
+/** Đăng nhập bằng email, số điện thoại hoặc tên tài khoản @returns {Promise<{token, user}>} */
+export const login = (identifier, password) =>
+    request('/auth/login', 'Không thể đăng nhập. Vui lòng thử lại.', sendJson('POST', { identifier, password }));
 
+/** @param {{name, email, phone, password}} data @returns {Promise<{token, user}>} */
+export const register = (data) =>
+    request('/auth/register', 'Không thể tạo tài khoản. Vui lòng thử lại.', sendJson('POST', data));
+
+/** Gửi ID token Google để server xác minh @returns {Promise<{token, user}>} */
+export const loginWithGoogle = (credential) =>
+    request('/auth/google', 'Không thể đăng nhập bằng Google. Vui lòng thử lại.', sendJson('POST', { credential }));
+
+/** Tài khoản đang đăng nhập (bản mới nhất trong CSDL) */
+export const getMe = () =>
+    request('/auth/me', 'Không thể tải thông tin tài khoản.');
+
+// Quản lý: danh sách tài khoản, cấp/gỡ quyền
 export const getUsers = () =>
     request('/users', 'Không thể tải danh sách tài khoản.');
-
-export const createUser = (data) =>
-    request('/users', 'Không thể tạo tài khoản. Vui lòng thử lại.', sendJson('POST', data));
 
 export const updateUser = (id, data) =>
     request(`/users/${id}`, 'Không thể cập nhật tài khoản.', sendJson('PATCH', data));
 
-// Lọc ở trình duyệt: json-server đổi giá trị toàn chữ số thành số nên ?userId= không đáng tin
-export const getOrdersByUser = async (userId) =>
-    (await request('/orders', 'Không thể tải đơn hàng của bạn.')).filter(o => String(o.userId) === String(userId));
+/** Đơn hàng của tài khoản đang đăng nhập (Quản lý nhận tất cả đơn) */
+export const getMyOrders = () =>
+    request('/orders', 'Không thể tải đơn hàng của bạn.');
 
 // ===== Cấu hình nội dung trang (thanh thông báo, banner, phí ship...) =====
 export const getSettings = () =>
@@ -94,12 +105,8 @@ export const getCoupons = () =>
     request('/coupons', 'Không thể tải mã giảm giá.');
 
 /** @returns {Promise<Object|null>} Mã giảm giá theo code (không phân biệt hoa thường) hoặc null */
-export async function findCoupon(code) {
-    // Lọc ở trình duyệt: json-server đổi "?code=2024" thành số nên không khớp mã toàn chữ số
-    const wanted = code.trim().toUpperCase();
-    const list = await request('/coupons', 'Không thể kiểm tra mã giảm giá.');
-    return list.find(c => String(c.code).toUpperCase() === wanted) || null;
-}
+export const findCoupon = (code) =>
+    findOrNull(`/coupons/check?code=${encodeURIComponent(code.trim())}`, 'Không thể kiểm tra mã giảm giá.');
 
 export const createCoupon = (data) =>
     request('/coupons', 'Không thể thêm mã giảm giá.', sendJson('POST', data));
@@ -114,19 +121,19 @@ export const deleteCoupon = (id) =>
 export const getAllReviews = () =>
     request('/reviews', 'Không thể tải đánh giá. Vui lòng thử lại.');
 
-// Lọc ở trình duyệt: json-server đổi "?productId=92" thành số, không khớp id dạng chuỗi
-export const getReviewsByProductId = async (productId) =>
-    (await getAllReviews()).filter(r => String(r.productId) === String(productId));
+export const getReviewsByProductId = (productId) =>
+    request(`/reviews?productId=${encodeURIComponent(productId)}`, 'Không thể tải đánh giá. Vui lòng thử lại.');
 
 /**
- * @param {Object} reviewData - { productId, author, rating (1-5), comment, timestamp }
+ * @param {Object} reviewData - { productId, author, rating (1-5), comment }
  */
 export const postReview = (reviewData) =>
     request('/reviews', 'Không thể gửi đánh giá. Vui lòng thử lại.', sendJson('POST', reviewData));
 
 // ===== Đơn hàng =====
 /**
- * @param {Object} orderData - { customerInfo, items, totalAmount, timestamp }
+ * Server tự tính lại tiền theo giá trong CSDL, kiểm tồn kho và mã giảm giá
+ * @param {Object} orderData - { code, customerInfo, items: [{id, quantity}], couponCode, paymentMethod, totalAmount }
  * @returns {Promise<Object>} Đơn hàng vừa tạo (có id)
  */
 export const createOrder = (orderData) =>
@@ -139,15 +146,11 @@ export const getOrders = () =>
     request('/orders', 'Không thể tải danh sách đơn hàng.');
 
 /**
- * Tìm đơn theo mã đơn (code); đơn không có code thì dùng id làm mã đơn
+ * Tra cứu đơn bằng mã đơn + số điện thoại (server chỉ trả đơn khi số điện thoại khớp)
  * @returns {Promise<Object|null>}
  */
-export async function findOrderByCode(code) {
-    const byCode = await request(`/orders?code=${encodeURIComponent(code)}`, 'Không thể tra cứu đơn hàng.');
-    if (byCode[0]) return byCode[0];
-    const response = await fetch(`${BASE_URL}/orders/${encodeURIComponent(code)}`).catch(() => null);
-    return response && response.ok ? response.json() : null;
-}
+export const findOrderByCode = (code, phone) =>
+    findOrNull(`/orders/lookup?code=${encodeURIComponent(code)}&phone=${encodeURIComponent(phone)}`, 'Không thể tra cứu đơn hàng.');
 
 // ===== Đơn vị hành chính Việt Nam (sau sáp nhập 01/07/2025: Tỉnh/Thành phố → Phường/Xã) =====
 // API miễn phí, cho phép gọi từ trình duyệt: https://provinces.open-api.vn

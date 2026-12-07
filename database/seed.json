@@ -1699,6 +1699,5 @@
       "passwordHash": "323ad89facea513718b731531f942475d5086e665b710ca262ea417ab33b7d24",
       "createdAt": "2026-11-17T00:00:00.000Z"
     }
-  ],
-  "$schema": "./node_modules/json-server/schema.json"
+  ]
 }
