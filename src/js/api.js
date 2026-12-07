@@ -174,14 +174,34 @@ export const updateOrder = (id, data) =>
  * @param {Object} params - { to_email, to_name, order_id, items: [{name, quantity, total}], order_total, ... }
  */
 export async function sendOrderEmail(params) {
+    const result = await postToScript(params);
+    if (!result.ok) {
+        throw new Error(`Gửi email lỗi: ${result.error}`);
+    }
+}
+
+/**
+ * Hỏi trợ lý AI (Gemini API qua Google Apps Script)
+ * @param {{message: string, history: Array, products: Array}} params
+ * @returns {Promise<{reply: string, productIds: string[]}>}
+ */
+export async function askAI(params) {
+    const result = await postToScript({ action: 'chat', ...params })
+        .catch(() => ({ ok: false, error: 'Không kết nối được trợ lý AI. Vui lòng thử lại.' }));
+    if (!result.ok) throw new Error(result.error);
+    return result;
+}
+
+/** Trạng thái Web app Apps Script: { ok, chatbot } — chatbot = đã đặt GEMINI_API_KEY */
+export const getScriptStatus = () => fetch(SHOP.emailScriptUrl).then(response => response.json());
+
+/** Gửi JSON tới Web app Apps Script, trả về { ok, ... } */
+async function postToScript(params) {
     // text/plain để trình duyệt không gửi preflight CORS (Apps Script không trả lời OPTIONS)
     const response = await fetch(SHOP.emailScriptUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(params)
     });
-    const result = await response.json().catch(() => ({ ok: false, error: `HTTP ${response.status}` }));
-    if (!result.ok) {
-        throw new Error(`Gửi email lỗi: ${result.error}`);
-    }
+    return response.json().catch(() => ({ ok: false, error: `HTTP ${response.status}` }));
 }

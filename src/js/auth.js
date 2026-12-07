@@ -36,6 +36,30 @@ export function passwordError(password) {
     return '';
 }
 
+const GOOGLE_ISSUERS = ['accounts.google.com', 'https://accounts.google.com'];
+
+/**
+ * Đọc ID token (JWT) Google trả về khi khách bấm "Đăng nhập với Google"
+ * Lưu ý: trình duyệt chỉ kiểm tra nội dung token (đúng Client ID, đúng Google cấp, còn hạn, email đã xác minh),
+ * không kiểm chữ ký — cùng giới hạn với phần đăng nhập chạy ở trình duyệt; backend thật phải xác minh chữ ký.
+ * @returns {{googleId: string, email: string, name: string}}
+ */
+export function parseGoogleCredential(credential, clientId, nowSeconds = Date.now() / 1000) {
+    let payload;
+    try {
+        const part = String(credential).split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        const bytes = Uint8Array.from(atob(part.padEnd(Math.ceil(part.length / 4) * 4, '=')), c => c.charCodeAt(0));
+        payload = JSON.parse(new TextDecoder().decode(bytes));
+    } catch {
+        throw new Error('Phản hồi đăng nhập Google không hợp lệ.');
+    }
+    if (payload.aud !== clientId || !GOOGLE_ISSUERS.includes(payload.iss)) throw new Error('Phản hồi đăng nhập Google không dành cho trang này.');
+    if (!(payload.exp > nowSeconds)) throw new Error('Phiên đăng nhập Google đã hết hạn, vui lòng thử lại.');
+    if (!payload.sub || !payload.email || payload.email_verified !== true) throw new Error('Email Google chưa được xác minh.');
+    const email = String(payload.email).toLowerCase();
+    return { googleId: String(payload.sub), email, name: String(payload.name || email.split('@')[0]).slice(0, 80) };
+}
+
 // ===== Phiên đăng nhập =====
 
 /** Thông tin công khai của người đang đăng nhập (không chứa mã băm) hoặc null */

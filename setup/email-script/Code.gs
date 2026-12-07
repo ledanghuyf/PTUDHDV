@@ -5,10 +5,15 @@
  * Web gửi POST (JSON) tới URL Web app này sau khi tạo đơn; script gửi email cho khách
  * và gửi bản sao (BCC) về Gmail của cửa hàng để biết có đơn mới.
  * Giới hạn Gmail thường: 100 người nhận/ngày (mỗi đơn dùng 2 nếu bật NOTIFY_SHOP).
+ *
+ * Chatbot tư vấn mỹ phẩm: web gửi { action: 'chat', message, history, products } → script gọi Gemini API
+ * bằng API key lưu trong Script Properties (GEMINI_API_KEY), nên key không nằm trong mã web hay GitHub.
  */
 
 const NOTIFY_SHOP = true;         // true = gửi bản sao mỗi đơn về Gmail cửa hàng
 const MAX_PER_EMAIL_PER_HOUR = 5; // chống lạm dụng: tối đa số email/giờ cho một địa chỉ nhận
+const GEMINI_MODEL = 'gemini-flash-latest'; // bản Flash mới nhất (gói miễn phí); đổi tên model tại đây nếu cần
+const CHAT_MAX_PER_MINUTE = 10;   // gói miễn phí của Gemini giới hạn số lượt gọi mỗi phút
 const STATUS_NOTES = {
     'Chờ duyệt': 'cửa hàng sẽ kiểm tra và duyệt đơn, duyệt xong sẽ đóng gói và giao hàng ngay.',
     'Đang giao hàng': 'đơn đã được duyệt và đang trên đường giao tới bạn.',
@@ -18,6 +23,7 @@ const STATUS_NOTES = {
 function doPost(e) {
     try {
         const d = JSON.parse(e.postData.contents);
+        if (d && d.action === 'chat') return reply(chat(d));
         const error = validate(d);
         if (error) return reply({ ok: false, error });
 
@@ -43,7 +49,10 @@ function doPost(e) {
 
 // Mở URL bằng trình duyệt để kiểm tra script đã chạy
 function doGet() {
-    return reply({ ok: true, message: 'Email script đang hoạt động', remainingToday: MailApp.getRemainingDailyQuota() });
+    return reply({
+        ok: true, message: 'Email script đang hoạt động', remainingToday: MailApp.getRemainingDailyQuota(),
+        chatbot: Boolean(PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY')),
+    });
 }
 
 function validate(d) {
@@ -52,6 +61,72 @@ function validate(d) {
     if (!d.order_id || !Array.isArray(d.items) || d.items.length === 0 || d.items.length > 50) return 'Thiếu thông tin đơn hàng';
     if (JSON.stringify(d).length > 20000) return 'Dữ liệu quá lớn';
     return '';
+}
+
+// ===================== Chatbot tư vấn mỹ phẩm (Gemini API) =====================
+
+const CHAT_SYSTEM = [
+    'Bạn là trợ lý tư vấn của cửa hàng mỹ phẩm Cosmetics Store. Luôn trả lời bằng tiếng Việt, thân thiện, ngắn gọn (tối đa khoảng 120 từ).',
+    'Chỉ gợi ý sản phẩm có trong DANH SÁCH SẢN PHẨM bên dưới, ghi đúng tên và giá; không bịa sản phẩm, giá hay khuyến mãi.',
+    'Hỏi thêm loại da, nhu cầu hoặc ngân sách nếu khách chưa nói rõ. Câu hỏi về bệnh da nghiêm trọng thì khuyên gặp bác sĩ da liễu.',
+    'Câu hỏi không liên quan tới mỹ phẩm, làm đẹp hay mua hàng thì lịch sự từ chối.',
+    'Trả về JSON: "reply" là câu trả lời; "productIds" là id (tối đa 4) của các sản phẩm được nhắc tới trong câu trả lời.',
+].join('\n');
+
+function chat(d) {
+    const message = String(d.message || '').trim();
+    const history = Array.isArray(d.history) ? d.history.slice(-10) : [];
+    const products = Array.isArray(d.products) ? d.products.slice(0, 200) : [];
+    if (!message || message.length > 500) return { ok: false, error: 'Câu hỏi cần từ 1 đến 500 ký tự.' };
+    if (JSON.stringify(d).length > 80000) return { ok: false, error: 'Dữ liệu quá lớn' };
+
+    const key = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
+    if (!key) return { ok: false, error: 'Cửa hàng chưa cấu hình GEMINI_API_KEY cho chatbot.' };
+
+    // URL Web app là công khai → giới hạn tổng số lượt hỏi mỗi phút
+    const cache = CacheService.getScriptCache();
+    const bucket = 'chat:' + Math.floor(Date.now() / 60000);
+    const used = Number(cache.get(bucket) || 0);
+    if (used >= CHAT_MAX_PER_MINUTE) return { ok: false, error: 'Trợ lý đang bận, bạn thử lại sau ít phút nhé.' };
+    cache.put(bucket, String(used + 1), 120);
+
+    const catalog = products.map(p => [p.id, p.name, p.brand, p.category, p.price + 'đ', p.desc]
+        .map(v => String(v == null ? '' : v).replace(/[|\n]/g, ' ').slice(0, 160)).join(' | ')).join('\n');
+    const contents = history
+        .filter(h => h && (h.role === 'user' || h.role === 'model') && h.text)
+        .map(h => ({ role: h.role, parts: [{ text: String(h.text).slice(0, 1000) }] }))
+        .concat([{ role: 'user', parts: [{ text: message }] }]);
+
+    const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent', {
+        method: 'post',
+        contentType: 'application/json',
+        headers: { 'x-goog-api-key': key },
+        muteHttpExceptions: true,
+        payload: JSON.stringify({
+            system_instruction: { parts: [{ text: CHAT_SYSTEM + '\n\nDANH SÁCH SẢN PHẨM (id | tên | thương hiệu | danh mục | giá | mô tả):\n' + catalog }] },
+            contents: contents,
+            generationConfig: {
+                temperature: 0.4,
+                responseMimeType: 'application/json',
+                responseSchema: {
+                    type: 'OBJECT',
+                    properties: { reply: { type: 'STRING' }, productIds: { type: 'ARRAY', items: { type: 'STRING' } } },
+                    required: ['reply', 'productIds'],
+                },
+            },
+        }),
+    });
+    const status = res.getResponseCode();
+    if (status === 429) return { ok: false, error: 'Trợ lý đang quá tải, bạn thử lại sau ít phút nhé.' };
+    if (status !== 200) return { ok: false, error: 'Gemini API lỗi ' + status };
+
+    const body = JSON.parse(res.getContentText());
+    const parts = (((body.candidates || [])[0] || {}).content || {}).parts || [];
+    const answer = JSON.parse(parts.map(p => p.text || '').join('') || '{}');
+    // Chỉ trả về id có thật trong danh sách cửa hàng gửi lên
+    const known = products.map(p => String(p.id));
+    const productIds = (answer.productIds || []).map(String).filter(id => known.indexOf(id) !== -1).slice(0, 4);
+    return { ok: true, reply: String(answer.reply || '').slice(0, 2000), productIds: productIds };
 }
 
 // Mọi giá trị đều do trình duyệt gửi lên → escape trước khi chèn vào HTML

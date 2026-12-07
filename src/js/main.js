@@ -10,7 +10,8 @@ import * as wishlist from './wishlist.js';
 import * as auth from './auth.js';
 import { calcTotals, couponError } from './pricing.js';
 import { createAdmin } from './admin.js';
-import { SHOP, DEFAULT_SETTINGS, isBankConfigured, isEmailConfigured, loadLocalConfig } from './config.js';
+import { SHOP, DEFAULT_SETTINGS, isBankConfigured, isEmailConfigured, isChatConfigured, isGoogleLoginConfigured, loadLocalConfig } from './config.js';
+import { initChat } from './chat.js';
 
 const app = document.getElementById('app');
 const PRODUCTS_PER_PAGE = 12;    // 3 hàng x 4 cột
@@ -1013,7 +1014,66 @@ async function authView(mode) {
         if (next) app.querySelectorAll('.auth-tabs a, .auth-switch a').forEach(a => { a.href += `?next=${encodeURIComponent(next)}`; });
         if (mode === 'login') bindLoginForm();
         else bindRegisterForm();
+        mountGoogleButton(mode);
     };
+}
+
+// ----- Đăng nhập bằng Google (Google Identity Services) -----
+
+let googleScript = null;
+const loadGoogleScript = () => googleScript ||= new Promise((resolve, reject) => {
+    if (window.google?.accounts?.id) return resolve();
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.onload = resolve;
+    script.onerror = () => { googleScript = null; reject(new Error('Không tải được thư viện đăng nhập Google.')); };
+    document.head.appendChild(script);
+});
+
+async function mountGoogleButton(mode) {
+    if (!isGoogleLoginConfigured()) return;
+    try {
+        await loadGoogleScript();
+    } catch (error) {
+        console.error(error); // mất mạng → vẫn đăng nhập bằng email được
+        return;
+    }
+    const box = document.getElementById('social-login');
+    const target = document.getElementById('google-signin-btn');
+    if (!box || !target) return; // khách đã rời trang
+    box.hidden = false;
+    window.google.accounts.id.initialize({ client_id: SHOP.googleClientId, callback: handleGoogleCredential });
+    window.google.accounts.id.renderButton(target, {
+        theme: 'outline', size: 'large', shape: 'pill', locale: 'vi',
+        text: mode === 'login' ? 'signin_with' : 'signup_with',
+        width: Math.min(target.offsetWidth || 320, 400),
+    });
+}
+
+/** Google trả về ID token → tìm tài khoản theo email (liên kết nếu có) hoặc tạo tài khoản khách hàng mới */
+async function handleGoogleCredential({ credential }) {
+    try {
+        const profile = auth.parseGoogleCredential(credential, SHOP.googleClientId);
+        let user = await api.findUser(profile.email);
+        if (!user) {
+            user = await api.createUser({
+                name: profile.name,
+                email: profile.email,
+                role: auth.ROLES.CUSTOMER,
+                googleId: profile.googleId,
+                createdAt: new Date().toISOString(),
+            });
+            toast('Tạo tài khoản bằng Google thành công! 🎉');
+        } else {
+            if (user.googleId && user.googleId !== profile.googleId) throw new Error('Email này đã liên kết với một tài khoản Google khác.');
+            if (!user.googleId) user = await api.updateUser(user.id, { googleId: profile.googleId });
+            toast(`Xin chào ${user.name}! 💕`);
+        }
+        afterLogin(user);
+    } catch (error) {
+        toast(error.message, 'error');
+    }
 }
 
 function bindLoginForm() {
@@ -1024,6 +1084,10 @@ function bindLoginForm() {
         btn.disabled = true;
         try {
             const user = await api.findUser(form.identifier.value);
+            if (user && !user.passwordHash && user.googleId) {
+                toast('Tài khoản này được tạo bằng Google, bạn bấm nút "Đăng nhập với Google" nhé.', 'info');
+                return;
+            }
             if (!(await auth.verifyPassword(form.password.value, user))) {
                 toast('Sai tài khoản hoặc mật khẩu.', 'error');
                 form.password.value = '';
@@ -1242,6 +1306,8 @@ async function init() {
     updateAccountLink();
     // Nội dung do Quản lý chỉnh; lỗi tải thì dùng mặc định để trang vẫn chạy
     applySettings(await api.getSettings().catch(() => ({})));
+    // Chỉ hiện nút "Tư vấn AI" khi script đã có API key Gemini (không chặn trang trong lúc chờ)
+    if (isChatConfigured()) api.getScriptStatus().then(status => status.chatbot && initChat()).catch(() => {});
     router();
     window.addEventListener('hashchange', router);
 }

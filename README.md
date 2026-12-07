@@ -11,7 +11,9 @@ mà gọi các dịch vụ qua API:
 | **JSON Server** (REST API) | Sản phẩm, đơn hàng, tài khoản, đánh giá, mã giảm giá, nội dung trang |
 | **API đơn vị hành chính Việt Nam** ([provinces.open-api.vn](https://provinces.open-api.vn)) | Chọn Tỉnh/Thành phố → Phường/Xã khi nhập địa chỉ giao hàng |
 | **VietQR** ([vietqr.io](https://vietqr.io)) | Tạo mã QR chuyển khoản đúng số tiền và nội dung đơn |
-| **Google Apps Script** | Gửi email xác nhận / cập nhật trạng thái đơn bằng Gmail của cửa hàng |
+| **Google Apps Script** | Gửi email xác nhận / cập nhật trạng thái đơn bằng Gmail của cửa hàng; làm cầu nối gọi Gemini API (giữ kín API key) |
+| **Gemini API** ([Google AI Studio](https://aistudio.google.com)) | Chatbot **tư vấn mỹ phẩm**: trả lời theo loại da, nhu cầu, ngân sách và gợi ý sản phẩm có trong cửa hàng |
+| **Google Identity Services** | **Đăng nhập / đăng ký bằng tài khoản Google** |
 
 ## Thông tin sinh viên
 | Họ và tên | MSSV | Lớp | Email |
@@ -57,21 +59,25 @@ rồi chuột phải `src/index.html` → **Open with Live Server** (mở `http:
 
 Mã giảm giá mẫu: `WELCOME10` (giảm 10%, tối đa 50.000₫), `FREESHIP` (đơn từ 199.000₫), `GIAM50K` (đơn từ 500.000₫).
 
-### Cấu hình riêng (không bắt buộc): mã QR chuyển khoản & email xác nhận
-Không cấu hình thì web vẫn chạy đầy đủ, chỉ là lựa chọn "Chuyển khoản ngân hàng" bị khóa và không gửi email.
+### Cấu hình riêng (không bắt buộc): mã QR chuyển khoản, email, chatbot AI, đăng nhập Google
+Không cấu hình thì web vẫn chạy đầy đủ, chỉ là lựa chọn "Chuyển khoản ngân hàng" bị khóa, không gửi email,
+không có nút "Tư vấn AI" và nút "Đăng nhập với Google".
 Muốn bật, sao chép file mẫu rồi điền thông tin (file này **không bị đưa lên GitHub**):
 ```bash
 copy src\js\config.local.example.js src\js\config.local.js     # Windows (CMD)
 cp src/js/config.local.example.js src/js/config.local.js       # macOS / Linux / Git Bash
 ```
 Chi tiết điền tài khoản ngân hàng và URL script email: xem mục [Cấu hình thanh toán chuyển khoản](#cấu-hình-thanh-toán-chuyển-khoản-miễn-phí)
-và [Cấu hình gửi email](#cấu-hình-gửi-email-xác-nhận-về-gmail-google-apps-script--miễn-phí) bên dưới.
+và [Cấu hình gửi email](#cấu-hình-gửi-email-xác-nhận-về-gmail-google-apps-script--miễn-phí) bên dưới;
+chatbot và đăng nhập Google: xem [Cấu hình chatbot AI](#cấu-hình-chatbot-tư-vấn-ai-gemini-api--miễn-phí)
+và [Cấu hình đăng nhập Google](#cấu-hình-đăng-nhập-bằng-google-miễn-phí).
 
 ### Kiểm tra tự động
 ```bash
 npm test
 ```
-Chạy kiểm tra tính tiền (mã giảm giá, phí ship), băm mật khẩu / quy tắc mật khẩu và script gửi email.
+Chạy kiểm tra tính tiền (mã giảm giá, phí ship), băm mật khẩu / quy tắc mật khẩu, đọc token đăng nhập Google
+và script Apps Script (gửi email, chatbot gọi Gemini — giả lập, không cần key thật).
 
 ### Lỗi thường gặp
 | Hiện tượng | Cách xử lý |
@@ -94,6 +100,9 @@ Chạy kiểm tra tính tiền (mã giảm giá, phí ship), băm mật khẩu /
 - **Đăng nhập / Đăng ký** (`#/dang-nhap`, `#/dang-ky`): đăng nhập bằng email, số điện thoại hoặc tên tài khoản;
   trang **Tài khoản** (`#/tai-khoan`) xem thông tin và lịch sử đơn hàng; khi đã đăng nhập, thanh toán tự điền
   họ tên / SĐT / email và đơn được gắn với tài khoản
+- **Đăng nhập với Google**: khách mới tự tạo tài khoản; email đã đăng ký thì liên kết vào tài khoản sẵn có
+- **Tư vấn AI** (nút góc phải): hỏi "da dầu mụn nên dùng gì?", "son đỏ dưới 300k"... → trợ lý trả lời và hiện
+  thẻ sản phẩm còn hàng trong shop để bấm xem ngay; nhớ ngữ cảnh các câu hỏi trước
 - Danh sách sản phẩm: tìm kiếm, lọc theo danh mục / **thương hiệu** / khoảng giá, sắp xếp (bán chạy, đánh giá,
   **giảm giá nhiều**, giá), nút **Xóa bộ lọc**
 - Giá khuyến mãi: giá gốc gạch ngang + nhãn **-x%** + "Tiết kiệm ..."
@@ -131,6 +140,9 @@ Chạy kiểm tra tính tiền (mã giảm giá, phí ship), băm mật khẩu /
   tài khoản cũ.
 - Mật khẩu băm **PBKDF2-SHA256** (100.000 vòng) với muối riêng từng tài khoản, không lưu mật khẩu gốc;
   mật khẩu cần ít nhất 8 ký tự, có cả chữ và số.
+- Tài khoản tạo bằng Google không có mật khẩu (lưu `googleId`), chỉ đăng nhập bằng nút Google.
+- API key Gemini để trong Script Properties của Apps Script, không nằm trong mã web hay GitHub; script giới hạn
+  số lượt hỏi mỗi phút và chỉ trả về id sản phẩm có thật.
 - Hạn chế: kiểm tra mật khẩu và phân quyền chạy ở trình duyệt vì json-server không có đăng nhập — API `/users`,
   `/orders` vẫn đọc/ghi được trực tiếp. Đủ cho đồ án; cửa hàng thật cần backend kiểm tra mật khẩu và cấp token.
 
@@ -184,14 +196,15 @@ PTUDHDV/
 │       ├── main.js              # Điều hướng (SPA) và các trang phía khách
 │       ├── components.js        # HTML các trang / thành phần giao diện
 │       ├── admin.js             # Trang quản lý
-│       ├── api.js               # Gọi json-server + API đơn vị hành chính
-│       ├── auth.js              # Đăng nhập / đăng ký, băm mật khẩu
+│       ├── api.js               # Gọi json-server, API đơn vị hành chính, Apps Script (email, chatbot)
+│       ├── auth.js              # Đăng nhập / đăng ký, băm mật khẩu, đọc token Google
+│       ├── chat.js              # Khung chat "Tư vấn AI"
 │       ├── cart.js              # Giỏ hàng (localStorage)
 │       ├── wishlist.js          # Yêu thích (localStorage)
 │       ├── pricing.js           # Tính tiền: mã giảm giá, phí ship
 │       ├── config.js            # Cấu hình chung
-│       └── config.local.example.js   # Mẫu thông tin riêng (ngân hàng, email) → chép thành config.local.js
-├── setup/email-script/          # Script Google Apps Script gửi email + hướng dẫn triển khai
+│       └── config.local.example.js   # Mẫu thông tin riêng (ngân hàng, email, Google) → chép thành config.local.js
+├── setup/email-script/          # Script Google Apps Script (gửi email + chatbot Gemini) và hướng dẫn triển khai
 ├── tests/                       # Kiểm tra tự động (npm test)
 ├── package.json                 # Lệnh npm start / npm test
 └── README.md
@@ -227,6 +240,28 @@ Mỗi lần sửa `setup/email-script/Code.gs` cần dán lại vào Apps Script
 Phiên bản mới** (URL giữ nguyên) thì thay đổi mới có hiệu lực.
 
 Khi để trống, đơn hàng vẫn tạo bình thường nhưng không gửi email.
+
+### Cấu hình chatbot tư vấn AI (Gemini API – miễn phí)
+Chatbot dùng chung Web app Apps Script với email (cần làm phần email ở trên trước):
+1. Vào https://aistudio.google.com/apikey → **Create API key** → copy key (gói miễn phí, không cần thẻ).
+2. Mở dự án Apps Script → **Cài đặt dự án** (bánh răng) → **Thuộc tính tập lệnh** (Script Properties) →
+   **Thêm thuộc tính**: tên `GEMINI_API_KEY`, giá trị là key vừa copy → Lưu.
+3. Dán lại `setup/email-script/Code.gs` mới nhất → **Triển khai → Quản lý bản triển khai → Phiên bản mới**.
+   Google hỏi cấp thêm quyền "kết nối tới dịch vụ bên ngoài" (để gọi Gemini) → cho phép.
+4. Mở URL Web app trên trình duyệt, thấy `"chatbot": true` là xong. Nút **Tư vấn AI** hiện khi đã có `emailScriptUrl`.
+
+Model mặc định `gemini-flash-latest` (đổi ở hằng `GEMINI_MODEL` trong `Code.gs`). Gói miễn phí giới hạn số lượt
+gọi mỗi phút/ngày; script tự giới hạn 10 câu hỏi/phút và báo "Trợ lý đang bận" khi quá tải.
+
+### Cấu hình đăng nhập bằng Google (miễn phí)
+1. Vào https://console.cloud.google.com → tạo dự án (hoặc chọn dự án có sẵn).
+2. **APIs & Services → OAuth consent screen** (Google Auth Platform): chọn **External**, điền tên ứng dụng và email.
+3. **Credentials → Create credentials → OAuth client ID** → loại **Web application** →
+   **Authorized JavaScript origins** thêm `http://localhost:3000` (và `http://localhost` theo hướng dẫn của Google) → Create.
+4. Copy **Client ID** dạng `1234-abc.apps.googleusercontent.com`, dán vào `googleClientId` trong `src/js/config.local.js`.
+
+Mở `http://localhost:3000/#/dang-nhap` sẽ thấy nút **Đăng nhập với Google** (phải mở bằng `localhost:3000`,
+không dùng `127.0.0.1` vì không nằm trong danh sách origin đã khai báo).
 
 ## Kế hoạch thực hiện
 

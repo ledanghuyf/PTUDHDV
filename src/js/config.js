@@ -11,8 +11,10 @@ export const SHOP = {
     // miễn phí, không cần đăng ký/API key; khách quét bằng app ngân hàng nào cũng được (chuẩn NAPAS 247).
     bank: { bankId: '', bankName: '', accountNo: '', accountName: '' },
 
-    // URL Web app Google Apps Script gửi email xác nhận đơn (điền trong config.local.js)
+    // URL Web app Google Apps Script: gửi email xác nhận đơn + chatbot tư vấn AI (điền trong config.local.js)
     emailScriptUrl: '',
+    // OAuth Client ID cho nút "Đăng nhập với Google" (điền trong config.local.js)
+    googleClientId: '',
     // Tài khoản khách hàng & quản lý lưu trong db.json (bảng "users"), đăng nhập ở #/dang-nhap — xem auth.js
 };
 
@@ -22,6 +24,7 @@ export async function loadLocalConfig() {
         const { LOCAL } = await import('./config.local.js');
         Object.assign(SHOP.bank, LOCAL.bank || {});
         if (LOCAL.emailScriptUrl) SHOP.emailScriptUrl = LOCAL.emailScriptUrl;
+        if (LOCAL.googleClientId) SHOP.googleClientId = LOCAL.googleClientId;
     } catch {
         // Chưa có config.local.js (VD: vừa tải code từ GitHub) → chạy không có QR chuyển khoản / email
     }
@@ -42,3 +45,6 @@ export const DEFAULT_SETTINGS = {
 
 export const isBankConfigured = () => Boolean(SHOP.bank.bankId && SHOP.bank.accountNo && SHOP.bank.accountName);
 export const isEmailConfigured = () => Boolean(SHOP.emailScriptUrl);
+// Chatbot dùng chung Web app với email (API key Gemini đặt trong Script Properties)
+export const isChatConfigured = isEmailConfigured;
+export const isGoogleLoginConfigured = () => Boolean(SHOP.googleClientId);

@@ -1032,6 +1032,12 @@ export function HomePage(settings, brands = [], products = []) {
  */
 export function AuthPage(mode = 'login') {
     const isLogin = mode === 'login';
+    // Nút Google do thư viện của Google vẽ vào #google-signin-btn (main.js), ẩn khi chưa cấu hình Client ID
+    const social = `
+                    <div class="social-login" id="social-login" hidden>
+                        <div class="google-signin-btn" id="google-signin-btn"></div>
+                        <p class="auth-divider"><span>hoặc ${isLogin ? 'đăng nhập' : 'đăng ký'} bằng email</span></p>
+                    </div>`;
     return `
         <div class="auth-page">
             <div class="auth-card">
@@ -1043,6 +1049,7 @@ export function AuthPage(mode = 'login') {
                 <form id="login-form" class="auth-form">
                     <h1 class="auth-title">Chào mừng trở lại 💕</h1>
                     <p class="auth-lead">Đăng nhập để đặt hàng nhanh hơn và xem lại đơn đã mua. Quản lý cửa hàng cũng đăng nhập tại đây.</p>
+                    ${social}
                     <div class="form-group">
                         <label for="login-id">Email, số điện thoại hoặc tên tài khoản</label>
                         <input type="text" id="login-id" name="identifier" required autocomplete="username" placeholder="VD: ten@gmail.com">
@@ -1060,6 +1067,7 @@ export function AuthPage(mode = 'login') {
                 <form id="register-form" class="auth-form">
                     <h1 class="auth-title">Tạo tài khoản mới ✨</h1>
                     <p class="auth-lead">Lưu thông tin giao hàng, xem lịch sử đơn và nhận ưu đãi dành cho thành viên.</p>
+                    ${social}
                     <div class="form-group">
                         <label for="reg-name">Họ và tên <span class="required">*</span></label>
                         <input type="text" id="reg-name" name="name" required maxlength="80" autocomplete="name">
