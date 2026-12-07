@@ -10,6 +10,8 @@ import { couponRoutes, settingsRoutes } from './routes/shop.js';
 import { orderRoutes } from './routes/orders.js';
 
 const WEB_DIR = fileURLToPath(new URL('../src', import.meta.url));
+// Mã lỗi khi MySQL chưa bật / mất kết nối / CSDL chưa tạo xong
+const DB_DOWN_CODES = ['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'PROTOCOL_CONNECTION_LOST', 'ER_BAD_DB_ERROR', 'ER_NO_SUCH_TABLE'];
 
 /**
  * @param {Object} options
@@ -43,6 +45,9 @@ export function createApp({ db, jwtSecret, googleClientId = '', verifyGoogle }) 
     // Lỗi có mã (httpError) trả đúng thông báo; lỗi khác ghi log, trả thông báo chung (không lộ chi tiết CSDL)
     app.use((error, req, res, next) => {
         if (error.type === 'entity.parse.failed') return res.status(400).json({ error: 'Dữ liệu gửi lên không phải JSON hợp lệ.' });
+        if (DB_DOWN_CODES.includes(error.code)) {
+            return res.status(503).json({ error: 'Chưa kết nối được CSDL MySQL. Mở XAMPP Control Panel, bấm Start ở dòng MySQL rồi tải lại trang.' });
+        }
         if (error.status && error.status < 500 || error.status === 502 || error.status === 503) {
             return res.status(error.status).json({ error: error.message });
         }

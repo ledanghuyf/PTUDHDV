@@ -2,6 +2,7 @@
 // Cần MySQL đang chạy (XAMPP → Start MySQL); không kết nối được thì bỏ qua nhóm kiểm tra này.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import mysql from 'mysql2/promise';
 import { initDatabase } from '../server/init-db.js';
 import { createPool } from '../server/db.js';
 import { createApp } from '../server/app.js';
@@ -284,6 +285,21 @@ it('đăng nhập Google: tạo tài khoản mới, liên kết email có sẵn,
     assert.ok(await login('lan@gmail.com', 'hoa12345'));
     assert.equal((await call('POST', '/auth/google', { credential: 'google:g-3:lan@gmail.com' })).status, 409);
     assert.equal((await call('POST', '/auth/google', { credential: 'rac' })).status, 401);
+});
+
+test('MySQL chưa bật → server vẫn chạy, API báo 503 hướng dẫn bật MySQL trong XAMPP', async () => {
+    const deadDb = mysql.createPool({ host: '127.0.0.1', port: 1, user: 'root', connectTimeout: 2000 }); // cổng không có MySQL
+    const app = createApp({ db: deadDb, jwtSecret: 'x' }).listen(0);
+    await new Promise(resolve => app.once('listening', resolve));
+    try {
+        const response = await fetch(`http://127.0.0.1:${app.address().port}/api/products`);
+        assert.equal(response.status, 503);
+        assert.match((await response.json()).error, /XAMPP/);
+        assert.equal((await fetch(`http://127.0.0.1:${app.address().port}/`)).status, 200); // trang web vẫn mở được
+    } finally {
+        app.close();
+        await deadDb.end();
+    }
 });
 
 test('verifyGoogleCredential: kiểm Client ID, nơi cấp, hạn, email đã xác minh', async () => {

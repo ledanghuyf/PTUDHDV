@@ -2,37 +2,31 @@
   HUONG DAN CHAY UNG DUNG - COSMETICS STORE
 ========================================
 
-BUOC 1: CAI DAT (chi 1 lan)
----------------------------
+CAI DAT (chi 1 lan tren moi may)
+--------------------------------
 - Node.js ban 22 tro len: https://nodejs.org  (kiem tra: node -v)
 - XAMPP (co MySQL): https://www.apachefriends.org
+- Bam dup file setup\windows\tao-bieu-tuong.vbs
+  -> Desktop co 2 bieu tuong: "Cosmetics Store" va "Tat Cosmetics Store".
 
 
-BUOC 2: BAT MYSQL
------------------
-Mo XAMPP Control Panel -> bam Start o dong MySQL.
-(De MySQL chay suot luc dung web.)
+MOI LAN DUNG (khong can terminal)
+---------------------------------
+1. Mo XAMPP Control Panel -> bam Start o dong MySQL.
+2. Bam dup bieu tuong "Cosmetics Store" tren Desktop.
+   Server chay an, trinh duyet tu mo http://localhost:3000
+   (Lan dau tu cai thu vien va tu tao CSDL, cho khoang 1 phut.)
+3. Dung xong: bam dup "Tat Cosmetics Store" (hoac tat may la tu tat).
 
 
-BUOC 3: CAI THU VIEN + TAO CSDL (chi 1 lan)
--------------------------------------------
-Mo CMD / PowerShell tai thu muc du an va chay:
+CACH KHAC: CHAY BANG CUA SO LENH
+-------------------------------
+Bat MySQL trong XAMPP, mo CMD tai thu muc du an:
 
-    npm install
-    npm run db:init
-
-Lenh db:init tao CSDL "mypham", 7 bang va nap 100 san pham mau.
-
-
-BUOC 4: CHAY UNG DUNG
----------------------
+    npm install      (chi lan dau)
     npm start
 
-Mo trinh duyet vao:  http://localhost:3000
-Dung chuong trinh:   bam Ctrl + C trong cua so lenh.
-
-(Server Node.js/Express vua phuc vu trang web, vua cung cap RESTful API
- /api/..., du lieu luu trong MySQL. KHONG mo file index.html bang cach nhap dup.)
+Mo trinh duyet vao http://localhost:3000. Dung: Ctrl + C.
 
 Xem du lieu: Start them Apache trong XAMPP -> http://localhost/phpmyadmin -> CSDL mypham
 
@@ -46,10 +40,9 @@ TAI KHOAN DUNG THU
 
 LOI THUONG GAP
 --------------
-- "Khong ket noi duoc MySQL": chua Start MySQL trong XAMPP.
-- "Chua co CSDL" / "chua co bang": chay npm run db:init.
-- "Khong ket noi duoc may chu" tren web: chua chay npm start.
-- Cong 3000 dang bi dung: tat chuong trinh khac (server cu) roi chay lai.
+- Trang bao "Chua ket noi duoc CSDL MySQL": chua Start MySQL trong XAMPP -> Start roi tai lai trang.
+- Bam "Cosmetics Store" bao khong khoi dong duoc: chua cai Node.js, hoac cong 3000 dang bi dung.
+  Xem loi trong file server.log o thu muc du an.
 - Muon xoa du lieu thu, ve du lieu goc: npm run db:init -- --reset
 - Sua code khong thay doi: bam Ctrl + Shift + R tren trinh duyet.
 
