@@ -101,8 +101,8 @@ Chạy kiểm tra tính tiền (mã giảm giá, phí ship), băm mật khẩu /
 - **Yêu thích** (trái tim): lưu trong trình duyệt, trang `#/wishlist`
 - Giỏ hàng: thanh **"Mua thêm X để được miễn phí vận chuyển"**, xóa sản phẩm có **Hoàn tác**
 - Thanh toán:
-  - Địa chỉ theo đơn vị hành chính mới (Tỉnh/Thành phố → Phường/Xã, sau sáp nhập 01/07/2025) + Số nhà;
-    **Tên đường không bắt buộc**; ghi chú cho cửa hàng
+  - Địa chỉ theo đơn vị hành chính mới (Tỉnh/Thành phố → Phường/Xã, sau sáp nhập 01/07/2025) + Địa chỉ cụ thể
+    (số nhà, tên đường, thôn/ấp... gộp một ô); email và ghi chú không bắt buộc
   - **Mã giảm giá** (giảm %, giảm tiền, miễn phí ship), phí vận chuyển + miễn phí ship theo ngưỡng
   - Báo lỗi ngay dưới ô nhập, nút "Xác nhận đặt hàng" chỉ bật khi đủ thông tin và ghi rõ còn thiếu gì
   - Số điện thoại tự bỏ dấu cách, đổi `+84` thành `0`

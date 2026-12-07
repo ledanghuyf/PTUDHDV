@@ -578,7 +578,7 @@ const newOrderCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)),
 
 const FIELD_LABELS = {
     name: 'Họ và tên', phone: 'Số điện thoại', email: 'Email', province: 'Tỉnh/Thành phố',
-    ward: 'Phường/Xã', houseNumber: 'Số nhà', street: 'Tên đường',
+    ward: 'Phường/Xã', addressLine: 'Địa chỉ cụ thể',
 };
 
 async function checkoutView() {
@@ -748,17 +748,14 @@ function initAddressPicker(form) {
     provinceSelect.addEventListener('change', loadWards);
     form.querySelector('#address-retry').addEventListener('click', () => (provinces.length ? loadWards() : loadProvinces()));
 
-    const houseRe = new RegExp(`^${ui.HOUSE_NUMBER_PATTERN}$`, 'u');
-    const streetRe = new RegExp(`^${ui.STREET_PATTERN}$`, 'u');
+    const lineRe = new RegExp(`^${ui.ADDRESS_LINE_PATTERN}$`, 'u');
     picker.value = () => {
         const province = provinces.find(p => String(p.code) === provinceSelect.value);
         const ward = wards.find(w => String(w.code) === wardSelect.value);
-        const houseNumber = form.houseNumber.value.trim().replace(/\s+/g, ' ');
-        const street = form.street.value.trim().replace(/\s+/g, ' ');
-        // Tên đường không bắt buộc (nông thôn, ngõ/hẻm không tên); nếu nhập thì phải hợp lệ
-        if (!province || !ward || !houseRe.test(houseNumber) || (street && !streetRe.test(street))) return null;
+        const line = form.addressLine.value.trim().replace(/\s+/g, ' ');
+        if (!province || !ward || !lineRe.test(line)) return null;
         return {
-            houseNumber, street,
+            line,
             wardCode: ward.code, wardName: ward.name,
             provinceCode: province.code, provinceName: province.name,
         };
@@ -781,15 +778,15 @@ async function handleCheckoutSubmit(event, state, address) {
         phone: form.phone.value.trim(),
         email: form.email.value.trim(),
         address: addressDetail
-            ? [`${addressDetail.houseNumber}${addressDetail.street ? ` ${addressDetail.street}` : ''}`, addressDetail.wardName, addressDetail.provinceName].join(', ')
+            ? [addressDetail.line, addressDetail.wardName, addressDetail.provinceName].join(', ')
             : '',
         addressDetail,
         note: form.note.value.trim(),
     };
     const paymentMethod = form.payment.value === 'bank' && isBankConfigured() ? 'bank' : 'cod';
 
-    // `required` vẫn cho qua chuỗi toàn khoảng trắng
-    if (!customerInfo.name || !customerInfo.phone || !customerInfo.email || !addressDetail) {
+    // `required` vẫn cho qua chuỗi toàn khoảng trắng; email không bắt buộc
+    if (!customerInfo.name || !customerInfo.phone || !addressDetail) {
         toast('Vui lòng điền đầy đủ thông tin và địa chỉ giao hàng hợp lệ!', 'error');
         return;
     }
@@ -850,7 +847,7 @@ async function handleCheckoutSubmit(event, state, address) {
         updateCartIcon();
 
         // Email xác nhận cho khách + bản sao báo đơn mới cho cửa hàng; lỗi gửi email không làm hỏng đơn đã tạo
-        if (isEmailConfigured()) {
+        if (isEmailConfigured() && customerInfo.email) {
             submitButton.textContent = 'Đang gửi email xác nhận...';
             if (await sendOrderEmail(order)) await api.updateOrder(order.id, { emailSent: true }).catch(() => {});
             else toast('Đơn đã tạo nhưng chưa gửi được email xác nhận.', 'info');

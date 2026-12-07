@@ -21,10 +21,9 @@ export const ORDER_STATUS = { PENDING: 'Chờ duyệt', SHIPPING: 'Đang giao h�
 const LEGACY_PENDING = ['Chờ xác nhận', 'Chờ chuyển khoản'];
 export const isPendingOrder = order => order.status === ORDER_STATUS.PENDING || LEGACY_PENDING.includes(order.status);
 
-// Số nhà phải có chữ số; tên đường (không bắt buộc) nếu nhập phải có chữ cái.
+// Địa chỉ cụ thể: 3–120 ký tự, có chữ hoặc số (ở nông thôn có thể không có số nhà, tên đường).
 // Dùng chung cho thuộc tính pattern (cờ v) và kiểm tra JS (cờ u)
-export const HOUSE_NUMBER_PATTERN = String.raw`(?=.*\d)[\p{L}\d\s\/.,\-]{1,30}`;
-export const STREET_PATTERN = String.raw`(?=.*\p{L})[\p{L}\d\s\/.,'\-]{2,80}`;
+export const ADDRESS_LINE_PATTERN = String.raw`(?=.*[\p{L}\d])[\p{L}\d\s\/.,'\-]{3,120}`;
 
 // Danh mục sản phẩm (id khớp với trường category trong db.json)
 export const CATEGORIES = [
@@ -552,8 +551,8 @@ export function CheckoutPage(cartItems, totals, orderCode, settings) {
                                data-pattern-message="Số điện thoại phải bắt đầu bằng 0 và gồm 10–11 chữ số (VD: 0901234567).">
                     </div>
                     <div class="form-group">
-                        <label for="customer-email">Email nhận xác nhận <span class="required">*</span></label>
-                        <input type="email" id="customer-email" name="email" required maxlength="100" autocomplete="email" placeholder="ten@gmail.com">
+                        <label for="customer-email">Email <span class="optional">(không bắt buộc, để nhận email xác nhận)</span></label>
+                        <input type="email" id="customer-email" name="email" maxlength="100" autocomplete="email" placeholder="ten@gmail.com">
                     </div>
                 </div>
                 <fieldset class="address-fields">
@@ -572,19 +571,11 @@ export function CheckoutPage(cartItems, totals, orderCode, settings) {
                             </select>
                         </div>
                     </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="addr-house">Số nhà <span class="required">*</span></label>
-                            <input type="text" id="addr-house" name="houseNumber" required maxlength="30" autocomplete="address-line1"
-                                   pattern="${HOUSE_NUMBER_PATTERN}" placeholder="VD: 12A, 45/7, Tổ 3"
-                                   data-pattern-message="Số nhà cần có chữ số, chỉ gồm chữ, số và các ký tự / . , - (VD: 12A, 45/7, Tổ 3).">
-                        </div>
-                        <div class="form-group">
-                            <label for="addr-street">Tên đường <span class="optional">(không bắt buộc)</span></label>
-                            <input type="text" id="addr-street" name="street" maxlength="80" autocomplete="address-line2"
-                                   pattern="${STREET_PATTERN}" placeholder="VD: Nguyễn Huệ"
-                                   data-pattern-message="Tên đường cần ít nhất 2 ký tự và có chữ cái (VD: Nguyễn Huệ, Đường số 7).">
-                        </div>
+                    <div class="form-group">
+                        <label for="addr-line">Địa chỉ cụ thể <span class="required">*</span></label>
+                        <input type="text" id="addr-line" name="addressLine" required maxlength="120" autocomplete="street-address"
+                               pattern="${ADDRESS_LINE_PATTERN}" placeholder="Số nhà, tên đường, thôn/ấp, tòa nhà... (VD: 12A Nguyễn Huệ, Ấp 3)"
+                               data-pattern-message="Nhập ít nhất 3 ký tự gồm chữ hoặc số, có thể dùng / . , - (VD: 12A Nguyễn Huệ, Ấp Bình An).">
                     </div>
                     <p class="address-note">Theo đơn vị hành chính mới (từ 01/07/2025): 34 tỉnh/thành, không còn cấp quận/huyện.</p>
                     <p class="address-error hidden" id="address-error" role="alert">

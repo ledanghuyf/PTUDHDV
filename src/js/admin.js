@@ -203,7 +203,7 @@ export function createAdmin(ctx) {
                     <span class="status-badge">${esc(order.status || ORDER_STATUS.PENDING)}</span>
                     <time>${new Date(order.timestamp).toLocaleString('vi-VN')}</time>
                 </header>
-                <p><strong>${esc(info.name)}</strong> · ${esc(info.phone)} · ${esc(info.email)}</p>
+                <p><strong>${esc(info.name)}</strong> · ${esc(info.phone)}${info.email ? ` · ${esc(info.email)}` : ''}</p>
                 <p>${esc(info.address)}</p>
                 ${info.note ? `<p class="admin-note">📝 ${esc(info.note)}</p>` : ''}
                 <ul class="admin-items">
