@@ -339,7 +339,18 @@ gọi mỗi phút/ngày; script tự giới hạn 10 câu hỏi/phút và báo "
 3. **Credentials → Create credentials → OAuth client ID** → loại **Web application** →
    **Authorized JavaScript origins** thêm `http://localhost:3000` (và `http://localhost` theo hướng dẫn của Google) → Create.
 4. Copy **Client ID** dạng `1234-abc.apps.googleusercontent.com`, dán vào `GOOGLE_CLIENT_ID=` trong file `.env`,
-   rồi khởi động lại server (`npm start`). Server dùng Client ID này để xác minh token Google và gửi cho trình duyệt.
+   rồi khởi động lại server (Tắt rồi mở lại biểu tượng Cosmetics Store, hoặc `npm start`). Server dùng Client ID này
+   để xác minh token Google và gửi cho trình duyệt.
+5. **Audience → Utilisateurs tests / Test users → Add users**: thêm email Google của những người được đăng nhập
+   (tối đa 100). Ứng dụng ở chế độ **Thử nghiệm (Testing)** nên email ngoài danh sách bị Google chặn.
+
+Muốn **mọi** tài khoản Google đăng nhập được thì phải **Publish app** (chuyển sang Production). Google yêu cầu trang chủ
+và trang Chính sách quyền riêng tư nằm trên một **tên miền thật** đã khai báo ở Branding → Authorized domains
+(không dùng được `localhost`), nên chỉ làm được khi web đã đưa lên mạng có tên miền. Web chỉ xin quyền cơ bản
+(tên, email, ảnh) nên khi xuất bản không cần Google xét duyệt.
+
+Dự án hiện tại: Google Cloud project **Cosmetics Store**, client **Cosmetics Store Web**, nguồn được phép
+`http://localhost:3000` và `http://localhost`.
 
 Mở `http://localhost:3000/#/dang-nhap` sẽ thấy nút **Đăng nhập với Google** (phải mở bằng `localhost:3000`,
 không dùng `127.0.0.1` vì không nằm trong danh sách origin đã khai báo).
