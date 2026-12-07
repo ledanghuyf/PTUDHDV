@@ -13,6 +13,8 @@ import { insert, update } from '../db.js';
 import { ROLES, hashPassword, verifyPassword, publicUser, randomSalt, newId, requireUser, requireManager, httpError } from '../auth.js';
 
 const EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
+const MAX_LOGIN_FAILS = 5;
+const LOCK_MS = 15 * 60 * 1000;
 export const normalizePhone = value => String(value || '').replace(/\D/g, '').replace(/^84(?=\d{9,10}$)/, '0');
 
 export function authRoutes({ db, tokens, verifyGoogle }) {
@@ -41,8 +43,19 @@ export function authRoutes({ db, tokens, verifyGoogle }) {
         loggedIn(res, await findUserBy('id', id), 201);
     });
 
+    // Chống dò mật khẩu: sai 5 lần trong 15 phút (theo tài khoản + IP) thì tạm khóa đăng nhập.
+    // Lưu ý: đếm trong bộ nhớ server (mất khi khởi động lại, không dùng chung nhiều server), đủ cho 1 server.
+    const loginFails = new Map(); // khóa → { count, until }
+
     router.post('/login', async (req, res) => {
         const value = String(req.body.identifier || '').trim();
+        const failKey = `${req.ip}|${value.toLowerCase()}`;
+        const now = Date.now();
+        const record = loginFails.get(failKey);
+        if (record && record.until > now && record.count >= MAX_LOGIN_FAILS) {
+            const minutes = Math.ceil((record.until - now) / 60000);
+            throw httpError(429, `Bạn nhập sai quá nhiều lần, vui lòng thử lại sau ${minutes} phút.`);
+        }
         const phone = normalizePhone(value);
         const [rows] = await db.query(
             'SELECT * FROM users WHERE email = ? OR username = ? OR (phone = ? AND LENGTH(?) >= 10) LIMIT 1',
@@ -51,7 +64,15 @@ export function authRoutes({ db, tokens, verifyGoogle }) {
         if (user && !user.passwordHash && user.googleId) {
             throw httpError(400, 'Tài khoản này được tạo bằng Google, bạn bấm nút "Đăng nhập với Google" nhé.');
         }
-        if (!(await verifyPassword(req.body.password || '', user))) throw httpError(401, 'Sai tài khoản hoặc mật khẩu.');
+        if (!(await verifyPassword(req.body.password || '', user))) {
+            const active = record && record.until > now ? record : { count: 0 };
+            loginFails.set(failKey, { count: active.count + 1, until: now + LOCK_MS });
+            if (loginFails.size > 10000) { // dọn các lượt đã hết hạn để bộ nhớ không phình mãi
+                for (const [key, item] of loginFails) if (item.until <= now) loginFails.delete(key);
+            }
+            throw httpError(401, 'Sai tài khoản hoặc mật khẩu.');
+        }
+        loginFails.delete(failKey);
         loggedIn(res, user);
     });
 

@@ -180,11 +180,61 @@ it('đơn hàng: tra cứu cần đúng SĐT; khách chỉ thấy đơn của m�
     assert.equal((await call('PATCH', `/orders/${mine.body.id}`, { emailSent: true })).body.emailSent, true);
     assert.equal((await call('PATCH', `/orders/${mine.body.id}`, { status: 'Đã giao' })).status, 401);
     assert.equal((await call('PATCH', `/orders/${mine.body.id}`, { status: 'Đã giao' }, lan)).status, 403);
-    const approved = await call('PATCH', `/orders/${mine.body.id}`, { status: 'Đang giao hàng', stockApplied: true, approvedAt: '2026-12-07T08:00:00.000Z' }, manager);
-    assert.equal(approved.body.status, 'Đang giao hàng');
-    assert.equal(approved.body.approvedAt, '2026-12-07T08:00:00.000Z');
+    assert.equal((await call('POST', `/orders/${mine.body.id}/approve`, undefined, lan)).status, 403);
+    // Quản lý cũng không đổi trạng thái / tiền bằng PATCH (phải qua duyệt / hủy / đã giao)
+    assert.equal((await call('PATCH', `/orders/${mine.body.id}`, { status: 'Đã giao' }, manager)).status, 400);
     assert.equal((await call('PATCH', `/orders/${mine.body.id}`, { totalAmount: 1 }, manager)).status, 400);
-    assert.equal((await call('PATCH', `/orders/${mine.body.id}`, { status: 'Lạ' }, manager)).status, 400);
+});
+
+it('duyệt / hủy / đã giao: trừ kho đúng 1 lần, hoàn kho, chặn thao tác trùng', async () => {
+    const manager = await login('admin', 'quanly123');
+    const product = async () => (await call('GET', '/products/5')).body;
+    const place = async code => (await call('POST', '/orders', orderBody({ code, items: [{ id: '5', quantity: 3 }] }))).body;
+    const start = await product();
+
+    const order = await place('A1PPROVE');
+    const approved = await call('POST', `/orders/${order.id}/approve`, undefined, manager);
+    assert.equal(approved.body.status, 'Đang giao hàng');
+    assert.equal(approved.body.stockApplied, true);
+    assert.ok(approved.body.approvedAt);
+    assert.equal((await product()).stock, start.stock - 3);
+    assert.equal((await product()).soldCount, start.soldCount + 3);
+    // bấm duyệt lần 2 / hủy đơn đang giao → bị chặn, kho không đổi
+    assert.equal((await call('POST', `/orders/${order.id}/approve`, undefined, manager)).status, 409);
+    assert.equal((await call('POST', `/orders/${order.id}/cancel`, undefined, manager)).status, 409);
+    assert.equal((await product()).stock, start.stock - 3);
+    const delivered = await call('POST', `/orders/${order.id}/deliver`, undefined, manager);
+    assert.equal(delivered.body.status, 'Đã giao');
+    assert.equal(delivered.body.paymentStatus, 'Đã thanh toán');
+
+    // 2 Quản lý bấm duyệt cùng lúc → chỉ 1 lần thành công, kho trừ đúng 1 lần
+    const twice = await place('A2PPROVE');
+    const results = await Promise.all([1, 2].map(() => call('POST', `/orders/${twice.id}/approve`, undefined, manager)));
+    assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
+    assert.equal((await product()).stock, start.stock - 6);
+
+    // từ chối đơn chưa trừ kho → kho giữ nguyên
+    const rejected = await place('C1ANCELX');
+    assert.equal((await call('POST', `/orders/${rejected.id}/cancel`, undefined, manager)).body.status, 'Đã hủy');
+    assert.equal((await product()).stock, start.stock - 6);
+
+    // kho bị giảm sau khi đặt → duyệt báo hết hàng, không trừ gì (giao dịch hoàn tác)
+    const late = await place('L1ATESTK');
+    await call('PATCH', '/products/5', { stock: 2 }, manager);
+    const fail = await call('POST', `/orders/${late.id}/approve`, undefined, manager);
+    assert.equal(fail.status, 409);
+    assert.match(fail.body.error, /chỉ còn 2/);
+    assert.equal((await product()).stock, 2);
+    assert.equal((await call('GET', `/orders/${late.id}`)).body.status, 'Chờ duyệt');
+});
+
+it('đăng nhập sai 5 lần → tạm khóa tài khoản đó (cả khi nhập đúng), tài khoản khác không ảnh hưởng', async () => {
+    await call('POST', '/auth/register', { name: 'Khóa', email: 'khoa@gmail.com', phone: '0933333333', password: 'dung12345' });
+    for (let i = 0; i < 5; i++) assert.equal((await call('POST', '/auth/login', { identifier: 'khoa@gmail.com', password: 'sai12345' })).status, 401);
+    const locked = await call('POST', '/auth/login', { identifier: 'khoa@gmail.com', password: 'dung12345' });
+    assert.equal(locked.status, 429);
+    assert.match(locked.body.error, /quá nhiều lần/);
+    assert.ok(await login('admin', 'quanly123'));
 });
 
 it('mã giảm giá & nội dung trang', async () => {

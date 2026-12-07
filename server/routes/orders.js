@@ -4,20 +4,25 @@
  *   GET   /api/orders                     - Quản lý: tất cả đơn; khách hàng: đơn của mình
  *   GET   /api/orders/lookup?code=&phone= - tra cứu đơn bằng mã đơn + số điện thoại (công khai)
  *   GET   /api/orders/:id                 - xem một đơn (id ngẫu nhiên, khó đoán; dùng cho trang "Đặt hàng thành công")
- *   PATCH /api/orders/:id                 - Quản lý: duyệt / hủy / đã giao; khách: chỉ đánh dấu đã gửi email
+ *   PATCH /api/orders/:id                 - Quản lý: sửa trạng thái thanh toán; khách: chỉ đánh dấu đã gửi email
+ *   POST  /api/orders/:id/approve         - Quản lý duyệt đơn: trừ kho + chuyển "Đang giao hàng" (một giao dịch)
+ *   POST  /api/orders/:id/cancel          - Quản lý từ chối đơn đang chờ (hoàn kho nếu đơn đã trừ kho)
+ *   POST  /api/orders/:id/deliver         - Quản lý xác nhận đã giao
  */
 import { Router } from 'express';
 import { calcTotals, couponError } from '../../src/js/pricing.js';
 import { DEFAULT_SETTINGS } from '../../src/js/config.js';
 import { fromRow, insert, update } from '../db.js';
-import { ROLES, requireUser, newId, httpError } from '../auth.js';
+import { ROLES, requireUser, requireManager, newId, httpError } from '../auth.js';
 import { normalizePhone } from './auth.js';
 import { readSettings } from './shop.js';
 
 export const ORDER_STATUS = { PENDING: 'Chờ duyệt', SHIPPING: 'Đang giao hàng', DONE: 'Đã giao', CANCELLED: 'Đã hủy' };
+// Trạng thái chờ của đơn tạo trước khi có quy trình duyệt (các đơn này đã trừ kho lúc đặt)
+const PENDING_STATUSES = [ORDER_STATUS.PENDING, 'Chờ xác nhận', 'Chờ chuyển khoản'];
 const EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
-// Trường Quản lý được sửa khi xử lý đơn
-const MANAGER_FIELDS = ['status', 'paymentStatus', 'stockApplied', 'emailSent', 'approvedAt', 'cancelledAt', 'deliveredAt'];
+// Trường sửa trực tiếp được; đổi trạng thái đơn phải qua approve / cancel / deliver để kho luôn khớp
+const MANAGER_FIELDS = ['paymentStatus', 'emailSent'];
 
 /** Dòng orders + order_items → đơn hàng đúng định dạng web dùng ({ customerInfo, items, ... }) */
 function toOrder(row, itemRows) {
@@ -143,10 +148,64 @@ export function orderRoutes({ db }) {
         if (!isManager && !emailOnly) {
             throw httpError(req.user ? 403 : 401, req.authError || 'Chỉ Quản lý mới được cập nhật đơn hàng.');
         }
-        if (keys.some(key => !MANAGER_FIELDS.includes(key))) throw httpError(400, 'Có trường không được phép sửa.');
-        if ('status' in req.body && !Object.values(ORDER_STATUS).includes(req.body.status)) throw httpError(400, 'Trạng thái đơn không hợp lệ.');
+        if (keys.some(key => !MANAGER_FIELDS.includes(key))) throw httpError(400, 'Có trường không được phép sửa (đổi trạng thái đơn dùng duyệt / hủy / đã giao).');
         if (!(await update(db, 'orders', req.params.id, req.body))) throw httpError(404, 'Không tìm thấy đơn hàng.');
         res.json(await getOrder(req.params.id));
     });
+
+    /**
+     * Chạy một thao tác xử lý đơn trong giao dịch: khóa dòng đơn (FOR UPDATE) để 2 Quản lý bấm cùng lúc
+     * thì người sau thấy đơn đã được xử lý, kho không bị trừ / hoàn 2 lần.
+     */
+    const orderAction = (allowedStatuses, handler) => async (req, res) => {
+        const conn = await db.getConnection();
+        try {
+            await conn.beginTransaction();
+            const [[row]] = await conn.query('SELECT * FROM orders WHERE id = ? FOR UPDATE', [req.params.id]);
+            if (!row) throw httpError(404, 'Không tìm thấy đơn hàng.');
+            if (!allowedStatuses.includes(row.status)) throw httpError(409, 'Đơn đã được xử lý ở nơi khác, danh sách sẽ được tải lại.');
+            const [items] = await conn.query('SELECT * FROM order_items WHERE orderId = ? AND productId IS NOT NULL', [row.id]);
+            await update(conn, 'orders', row.id, await handler(conn, row, items));
+            await conn.commit();
+        } catch (error) {
+            await conn.rollback();
+            throw error;
+        } finally {
+            conn.release();
+        }
+        res.json(await getOrder(req.params.id));
+    };
+
+    router.post('/:id/approve', requireManager, orderAction(PENDING_STATUSES, async (conn, order, items) => {
+        // stockApplied = 0: đơn chưa trừ kho → trừ ngay lúc duyệt; NULL: đơn cũ đã trừ lúc đặt
+        if (order.stockApplied === 0 && items.length) {
+            const [products] = await conn.query('SELECT id, name, stock FROM products WHERE id IN (?) FOR UPDATE', [items.map(i => i.productId)]);
+            for (const item of items) {
+                const product = products.find(p => p.id === item.productId);
+                if (product.stock < item.quantity) throw httpError(409, `"${product.name}" chỉ còn ${product.stock} trong kho, không đủ để duyệt đơn.`);
+                await conn.query('UPDATE products SET stock = stock - ?, soldCount = soldCount + ? WHERE id = ?',
+                    [item.quantity, item.quantity, item.productId]);
+            }
+        }
+        return {
+            status: ORDER_STATUS.SHIPPING, stockApplied: true, approvedAt: new Date(),
+            // Chuyển khoản: Quản lý đã đối soát tiền về trước khi duyệt
+            ...(order.paymentMethod === 'bank' ? { paymentStatus: 'Đã thanh toán' } : {}),
+        };
+    }));
+
+    router.post('/:id/cancel', requireManager, orderAction(PENDING_STATUSES, async (conn, order, items) => {
+        if (order.stockApplied !== 0) { // đơn đã trừ kho thì hoàn lại
+            for (const item of items) {
+                await conn.query('UPDATE products SET stock = stock + ?, soldCount = GREATEST(soldCount - ?, 0) WHERE id = ?',
+                    [item.quantity, item.quantity, item.productId]);
+            }
+        }
+        return { status: ORDER_STATUS.CANCELLED, stockApplied: false, cancelledAt: new Date() };
+    }));
+
+    router.post('/:id/deliver', requireManager, orderAction([ORDER_STATUS.SHIPPING], async () =>
+        ({ status: ORDER_STATUS.DONE, paymentStatus: 'Đã thanh toán', deliveredAt: new Date() })));
+
     return router;
 }

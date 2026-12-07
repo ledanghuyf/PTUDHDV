@@ -221,42 +221,20 @@ export function createAdmin(ctx) {
         `;
     }
 
-    /** Cộng/trừ tồn kho theo đơn (sign = -1: trừ kho khi duyệt đơn, +1: hoàn kho khi hủy đơn đã trừ kho) */
-    async function applyStock(order, sign) {
-        const latest = await Promise.all(order.items.map(i => api.getProductById(i.id)));
-        if (sign < 0) {
-            const k = order.items.findIndex((item, idx) => latest[idx].stock < item.quantity);
-            if (k !== -1) throw new Error(`"${order.items[k].name}" chỉ còn ${latest[k].stock} trong kho, không đủ để duyệt đơn.`);
-        }
-        await Promise.all(order.items.map((item, idx) => api.updateProduct(item.id, {
-            stock: latest[idx].stock + sign * item.quantity,
-            soldCount: Math.max(0, (latest[idx].soldCount || 0) - sign * item.quantity),
-        })));
-    }
-
+    // Server trừ / hoàn kho và đổi trạng thái trong một giao dịch (POST /api/orders/:id/approve | cancel | deliver)
     const ORDER_ACTIONS = {
         async approve(order) {
-            // Chỉ trừ kho khi đơn chưa trừ (stockApplied === false)
-            if (order.stockApplied === false) await applyStock(order, -1);
-            const updated = await api.updateOrder(order.id, {
-                status: ORDER_STATUS.SHIPPING,
-                stockApplied: true,
-                approvedAt: new Date().toISOString(),
-                // Chuyển khoản: Quản lý đã đối soát tiền trước khi duyệt
-                ...(order.paymentMethod === 'bank' ? { paymentStatus: 'Đã thanh toán' } : {}),
-            });
+            const updated = await api.orderAction(order.id, 'approve');
             ctx.notifyCustomer(updated); // báo khách đơn đang giao (lỗi email không chặn thao tác)
             return `Đã duyệt đơn #${orderCodeOf(order)}, chuyển sang giao hàng.`;
         },
         async cancel(order) {
             if (!confirm(`Từ chối và hủy đơn #${orderCodeOf(order)}?`)) return null;
-            if (order.stockApplied !== false) await applyStock(order, +1); // đơn đã trừ kho thì hoàn lại kho
-            const updated = await api.updateOrder(order.id, { status: ORDER_STATUS.CANCELLED, stockApplied: false, cancelledAt: new Date().toISOString() });
-            ctx.notifyCustomer(updated);
+            ctx.notifyCustomer(await api.orderAction(order.id, 'cancel'));
             return `Đã hủy đơn #${orderCodeOf(order)}.`;
         },
         async deliver(order) {
-            await api.updateOrder(order.id, { status: ORDER_STATUS.DONE, paymentStatus: 'Đã thanh toán', deliveredAt: new Date().toISOString() });
+            await api.orderAction(order.id, 'deliver');
             return `Đơn #${orderCodeOf(order)} đã giao thành công.`;
         },
     };

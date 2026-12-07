@@ -171,6 +171,13 @@ export const getWards = async (provinceCode) => (await getAddressData(`/p/${prov
 export const updateOrder = (id, data) =>
     request(`/orders/${id}`, 'Không thể cập nhật đơn hàng.', sendJson('PATCH', data));
 
+/**
+ * Quản lý xử lý đơn: 'approve' (duyệt + trừ kho), 'cancel' (từ chối, hoàn kho nếu cần), 'deliver' (đã giao).
+ * Server làm trong một giao dịch nên kho luôn khớp kể cả khi 2 Quản lý thao tác cùng lúc.
+ */
+export const orderAction = (id, action) =>
+    request(`/orders/${encodeURIComponent(id)}/${action}`, 'Không thể cập nhật đơn hàng.', { method: 'POST' });
+
 // ===== Email xác nhận (Google Apps Script Web app) =====
 /**
  * Gửi email xác nhận đơn hàng tới email khách (script: setup/email-script/Code.gs)
