@@ -797,13 +797,14 @@ function HeroShowcase(products) {
         <div class="hero-stage" aria-hidden="true">
             <span class="stage-arch"></span>
             <span class="sparkle sp-1">✦</span><span class="sparkle sp-2">✦</span><span class="sparkle sp-3">✦</span>
-            <span class="podium podium-left"></span><span class="podium podium-right"></span><span class="podium podium-center"></span>
+            <span class="stage-floor"></span><span class="podium podium-center"></span>
         </div>
         ${picks.map((p, i) => item(p, ['center', 'left', 'right'][i])).join('')}
         <a class="hero-price-tag" href="#/product/${encodeURIComponent(main.id)}">
             <span class="tag-brand">${escapeHtml(main.brand)}</span>
             <span class="tag-name">${escapeHtml(main.name)}</span>
             <span class="tag-price">${formatPrice(main.price)}${main.originalPrice > main.price ? ` <s>${formatPrice(main.originalPrice)}</s>` : ''}</span>
+            <span class="tag-cta">Xem chi tiết →</span>
         </a>`;
 }
 
