@@ -791,7 +791,7 @@ function HeroShowcase(products) {
     const [main] = picks;
     const item = (p, pos) => `
         <a class="hero-product hp-${pos}" href="#/product/${encodeURIComponent(p.id)}" aria-label="${escapeHtml(p.name)}">
-            <img src="${escapeHtml(p.image)}" alt="" width="800" height="800">
+            <img src="${escapeHtml(p.image)}" alt="" width="800" height="800" decoding="async"${pos === 'center' ? ' fetchpriority="high"' : ''}>
         </a>`;
     return `
         <div class="hero-stage" aria-hidden="true">

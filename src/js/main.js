@@ -257,6 +257,11 @@ async function homeView() {
         document.querySelector('.sale-section').hidden = onSale.length === 0;
 
         startHeroRotator();
+        // Ảnh banner lỗi (file bị xóa, sai đường dẫn): bỏ hẳn sản phẩm đó thay vì hiện biểu tượng ảnh vỡ
+        document.querySelectorAll('.hero-product img').forEach(img => {
+            if (img.complete && !img.naturalWidth) img.parentElement.remove();
+            else img.addEventListener('error', () => img.parentElement.remove(), { once: true });
+        });
 
         // Gợi ý: sản phẩm Quản lý gắn "Nổi bật" lên trước, rồi theo điểm; còn hàng, không lặp lại Deal hot
         const saleIds = new Set(onSale.map(p => p.id));
