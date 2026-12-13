@@ -35,6 +35,7 @@ export const DEFAULT_SETTINGS = {
     heroEyebrow: 'Mỹ phẩm · Skincare · Makeup',
     heroTitle: 'Mỹ phẩm chính hãng',
     heroRotating: ['làn da rạng rỡ'],
+    heroProducts: [], // mã sản phẩm trưng bày trên banner, món đầu đứng giữa; trống = tự chọn Nổi bật rồi giảm giá nhiều
     heroSubtitle: 'Son môi, kem nền, serum, kem dưỡng, chống nắng, tẩy trang chính hãng. Thanh toán khi nhận hàng hoặc chuyển khoản.',
     shippingFee: 30000,
     freeShipThreshold: 499000,

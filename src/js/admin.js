@@ -302,7 +302,7 @@ export function createAdmin(ctx) {
                     <tbody>
                         ${list.map(p => `
                             <tr>
-                                <td class="ap-product"><img src="${esc(p.image)}" alt="" loading="lazy"><div><strong>${esc(p.name)}</strong><span>${esc(p.brand)}</span></div></td>
+                                <td class="ap-product"><img src="${esc(p.image)}" alt="" loading="lazy"><div><strong>${esc(p.name)}</strong><span>#${esc(p.id)} · ${esc(p.brand)}</span></div></td>
                                 <td>${esc(ui.CATEGORY_NAMES[p.category] || p.category)}</td>
                                 <td>${formatPrice(p.price)}${p.originalPrice > p.price ? `<br><s>${formatPrice(p.originalPrice)}</s>` : ''}</td>
                                 <td class="${p.stock <= 0 ? 'stock-out' : p.stock <= LOW_STOCK ? 'stock-low' : ''}">${p.stock}</td>
@@ -522,6 +522,8 @@ export function createAdmin(ctx) {
                 </div>
                 <div class="form-group"><label for="sf-heroRotating">Cụm từ đổi luân phiên sau chữ "cho" (mỗi dòng một cụm)</label>
                     <textarea id="sf-heroRotating" name="heroRotating" rows="4">${esc((s.heroRotating || []).join('\n'))}</textarea></div>
+                <div class="form-group"><label for="sf-heroProducts">Sản phẩm trưng bày trên banner: mã sản phẩm (số #… ở mục Sản phẩm), cách nhau dấu phẩy, tối đa 5, món đầu đứng giữa. Để trống = tự chọn món Nổi bật rồi món giảm nhiều</label>
+                    <input id="sf-heroProducts" name="heroProducts" value="${esc((s.heroProducts || []).join(', '))}" placeholder="VD: 42, 38, 46, 79, 83" maxlength="100"></div>
                 <div class="form-group"><label for="sf-heroSubtitle">Mô tả dưới tiêu đề</label>
                     <textarea id="sf-heroSubtitle" name="heroSubtitle" rows="3" maxlength="300">${esc(s.heroSubtitle)}</textarea></div>
 
@@ -551,6 +553,7 @@ export function createAdmin(ctx) {
                 heroEyebrow: f.get('heroEyebrow').trim(),
                 heroTitle: f.get('heroTitle').trim(),
                 heroRotating: f.get('heroRotating').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 8),
+                heroProducts: f.get('heroProducts').split(/[\s,]+/).filter(Boolean).slice(0, 5),
                 heroSubtitle: f.get('heroSubtitle').trim(),
                 shippingFee: Number(f.get('shippingFee')) || 0,
                 freeShipThreshold: Number(f.get('freeShipThreshold')) || 0,

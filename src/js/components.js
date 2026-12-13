@@ -5,6 +5,7 @@
 
 import { SHOP, isBankConfigured } from './config.js';
 import { isWished } from './wishlist.js';
+import { pickHeroProducts } from './hero.js';
 
 export const PAYMENT_METHODS = {
     cod: 'Thanh toán khi nhận hàng (COD)',
@@ -782,29 +783,40 @@ export function WishlistPage(products) {
 }
 
 /**
- * Ảnh banner: 3 sản phẩm nổi bật còn hàng (ảnh chụp thật) đặt trên bục, món giá cao nhất ở giữa.
- * Ảnh nền trắng được hoà vào nền bằng mix-blend-mode: multiply (CSS).
+ * Ảnh banner: tối đa 5 sản phẩm còn hàng (ảnh chụp thật) trên sân khấu — món đầu đứng trên bục giữa.
+ * Quản lý chọn ở Cài đặt (heroProducts); hero.js cắt khoảng trắng để chân sản phẩm chạm bục/sàn.
+ * Ảnh nền trắng hoà vào nền nhờ mix-blend-mode: multiply (CSS), nên ô chứa không được có z-index/transform.
  */
-function HeroShowcase(products) {
-    const picks = products.filter(p => p.featured && p.stock > 0 && p.image).slice(0, 3).sort((a, b) => b.price - a.price);
+function HeroShowcase(products, ids) {
+    const picks = pickHeroProducts(products, ids);
     if (!picks.length) return '';
     const [main] = picks;
-    const item = (p, pos) => `
-        <a class="hero-product hp-${pos}" href="#/product/${encodeURIComponent(p.id)}" aria-label="${escapeHtml(p.name)}">
-            <img src="${escapeHtml(p.image)}" alt="" width="800" height="800" decoding="async"${pos === 'center' ? ' fetchpriority="high"' : ''}>
-        </a>`;
+    const slots = ['center', 'left', 'right', 'back-left', 'back-right'];
+    const item = (p, slot) => { // món giữa không gắn huy hiệu: thẻ giá đã ghi % giảm
+        const off = discountPercent(p);
+        return `
+        <div class="hero-slot slot-${slot}"><div class="hp-fit">
+            <a class="hero-product" href="#/product/${encodeURIComponent(p.id)}" aria-label="${escapeHtml(p.name)}" title="${escapeHtml(p.name)}">
+                <img src="${escapeHtml(p.image)}" alt="" decoding="async"${slot === 'center' ? ' fetchpriority="high"' : ''}>
+            </a>
+            ${off > 0 && slot !== 'center' ? `<span class="hero-badge" aria-hidden="true">-${off}%</span>` : ''}
+        </div></div>`;
+    };
+    // thứ tự vẽ: hàng sau trước, giữa, rồi hàng trước (không dùng z-index vì sẽ làm mất hoà nền)
+    const order = [3, 4, 0, 1, 2].filter(i => picks[i]);
+    const mainOff = discountPercent(main);
     return `
         <div class="hero-stage" aria-hidden="true">
             <span class="stage-arch"></span>
             <span class="sparkle sp-1">✦</span><span class="sparkle sp-2">✦</span><span class="sparkle sp-3">✦</span>
             <span class="stage-floor"></span><span class="podium podium-center"></span>
         </div>
-        ${picks.map((p, i) => item(p, ['center', 'left', 'right'][i])).join('')}
+        ${order.map(i => item(picks[i], slots[i])).join('')}
         <a class="hero-price-tag" href="#/product/${encodeURIComponent(main.id)}">
             <span class="tag-brand">${escapeHtml(main.brand)}</span>
             <span class="tag-name">${escapeHtml(main.name)}</span>
-            <span class="tag-price">${formatPrice(main.price)}${main.originalPrice > main.price ? ` <s>${formatPrice(main.originalPrice)}</s>` : ''}</span>
-            <span class="tag-cta">Xem chi tiết →</span>
+            <span class="tag-price">${formatPrice(main.price)}${mainOff > 0 ? ` <s>${formatPrice(main.originalPrice)}</s> <em class="tag-off">-${mainOff}%</em>` : ''}</span>
+            <span class="tag-cta">Mua ngay →</span>
         </a>`;
 }
 
@@ -889,7 +901,7 @@ export function HomePage(settings, brands = [], products = []) {
                     </div>
                 </div>
                 <div class="hero-visual">
-                    ${HeroShowcase(products)}
+                    ${HeroShowcase(products, settings.heroProducts)}
                     <span class="hero-chip chip-1" aria-hidden="true">💯 Chính hãng</span>
                     <span class="hero-chip chip-2" aria-hidden="true">🚚 ${escapeHtml(freeShip)}</span>
                 </div>

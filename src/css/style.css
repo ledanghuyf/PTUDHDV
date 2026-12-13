@@ -1340,7 +1340,7 @@ footer a:hover { color: var(--white); }
 
 /* Sân khấu trưng bày kiểu quảng cáo cao cấp: vòm có tia sáng, sàn bóng, bục nâng, ảnh phản chiếu */
 .hero-visual { aspect-ratio: 1 / 0.95; }
-.hero-stage, .stage-arch, .stage-floor, .podium, .hero-product { position: absolute; }
+.hero-stage, .stage-arch, .stage-floor, .podium { position: absolute; }
 .hero-stage { inset: 0; animation: fadeIn 0.6s ease-out backwards; }
 .stage-arch {
     left: 14%; right: 14%; top: 0; bottom: 18%;
@@ -1390,26 +1390,49 @@ footer a:hover { color: var(--white); }
     box-shadow: inset 0 -2px 0 rgba(214, 160, 120, 0.55);
 }
 .podium-center { left: 30%; width: 40%; bottom: 13%; }
+/* 5 ô trưng bày (tính theo khung banner); hero.js đặt sản phẩm sát đáy ô, giữa ô theo chiều ngang.
+   Ô không có z-index/transform/opacity: các thứ đó cô lập lớp và làm ảnh hết hoà nền (lộ ô trắng). */
+.hero-slot { position: absolute; }
+.slot-center { left: 31%; width: 38%; bottom: 24%; height: 42%; }
+.slot-left { left: -4%; width: 28%; bottom: 8%; height: 28%; }
+.slot-right { right: -4%; width: 28%; bottom: 8%; height: 28%; }
+.slot-back-left { left: 5%; width: 24%; bottom: 30%; height: 24%; }
+.slot-back-right { right: 5%; width: 24%; bottom: 30%; height: 24%; }
+.hp-fit { position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; width: 100%; height: 100%; }
 .hero-product {
+    position: absolute; inset: 0;
     display: block;
+    overflow: hidden;
     mix-blend-mode: multiply;
-    animation: heroIn 0.8s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    opacity: 0;
     transition: transform 0.3s ease;
+    -webkit-box-reflect: below 0 linear-gradient(transparent 80%, rgba(255, 255, 255, 0.3));
 }
-/* cắt viền trắng trên/dưới của ảnh (≈8%) để sản phẩm to hơn và bóng phản chiếu sát chân */
-.hero-product img {
-    display: block; width: 100%; height: auto;
-    aspect-ratio: 800 / 672; object-fit: cover;
-    -webkit-box-reflect: below 0 linear-gradient(transparent 76%, rgba(255, 255, 255, 0.32));
+.hero-product img { position: absolute; max-width: none; }
+.hp-fit.is-ready .hero-product { opacity: 1; animation: heroIn 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.slot-left .hp-fit.is-ready .hero-product, .slot-right .hp-fit.is-ready .hero-product { animation-delay: 0.15s; }
+.slot-back-left .hp-fit.is-ready .hero-product, .slot-back-right .hp-fit.is-ready .hero-product { animation-delay: 0.3s; }
+.hero-product:hover { transform: translateY(-6px) scale(1.04); }
+/* huy hiệu % giảm ở góc trên sản phẩm (nằm ngoài lớp hoà nền nên giữ màu tươi) */
+.hero-badge {
+    position: absolute; top: -4%; right: -6%; z-index: 1;
+    display: grid; place-items: center;
+    width: 3.2em; aspect-ratio: 1;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #FF6B98 0%, #C92F6F 100%);
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 6px 14px rgba(201, 47, 111, 0.4);
+    color: #FFFFFF; font-size: 0.72rem; font-weight: 800; letter-spacing: -0.02em;
+    pointer-events: none;
+    opacity: 0;
 }
-.hero-product:hover { transform: translateY(-6px) scale(1.03); }
-.hp-center { left: 21%; width: 58%; bottom: 23%; z-index: 2; }
-.hp-left { left: 0; width: 36%; bottom: 15%; z-index: 1; animation-delay: 0.3s; }
-.hp-right { right: 0; width: 36%; bottom: 15%; z-index: 1; animation-delay: 0.45s; }
+.hp-fit.is-ready .hero-badge { opacity: 1; animation: pop 0.45s 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+.slot-back-left .hero-badge, .slot-back-right .hero-badge { font-size: 0.62rem; }
+.tag-off { font-style: normal; font-size: 0.72rem; font-weight: 800; color: #FFFFFF; background: var(--rose); padding: 2px 6px; border-radius: 999px; vertical-align: 2px; }
 @keyframes heroIn { from { opacity: 0; transform: translateY(24px) scale(0.96); } }
 @keyframes fadeIn { from { opacity: 0; } }
 .hero-price-tag {
-    position: absolute; left: -12%; top: 3%; z-index: 3;
+    position: absolute; left: -12%; top: -2%; z-index: 3;
     display: grid; gap: 3px;
     max-width: 46%;
     padding: 14px 18px;
@@ -1422,7 +1445,7 @@ footer a:hover { color: var(--white); }
     animation: fadeIn 0.6s 0.6s ease-out backwards, floatY 5s ease-in-out infinite; animation-delay: 0.6s, -3.3s;
 }
 .tag-brand { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #B9825A; }
-.tag-name { font-size: 0.86rem; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tag-name { font-size: 0.86rem; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 .tag-price { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.01em; color: var(--rose); }
 .tag-price s { font-size: 0.78rem; font-weight: 500; color: var(--muted); }
 .tag-cta { font-size: 0.76rem; font-weight: 600; color: var(--rose); }
@@ -1862,6 +1885,7 @@ body.is-admin .announcement-bar { display: none; }
     .announcement-bar { font-size: 0.76rem; padding: 6px 12px; }
     .hero-visual { max-width: 250px; }
     .hero-chip, .hero-price-tag { display: none; }
+    .hero-visual .hero-badge { font-size: 0.56rem; border-width: 1.5px; }
     .hero-subtitle { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.92rem; }
 }
 
