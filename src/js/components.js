@@ -790,19 +790,19 @@ export function WishlistPage(products) {
 function HeroShowcase(products, ids) {
     const picks = pickHeroProducts(products, ids);
     if (!picks.length) return '';
-    const [main] = picks;
     const slots = ['center', 'inner-left', 'inner-right', 'outer-left', 'outer-right'];
-    const item = (p, slot) => { // món giữa không gắn huy hiệu: thẻ giá đã ghi % giảm
+    const item = (p, slot) => {
         const off = discountPercent(p);
         return `
         <div class="hero-slot slot-${slot}"><div class="hp-fit">
-            <a class="hero-product" href="#/product/${encodeURIComponent(p.id)}" aria-label="${escapeHtml(p.name)}" title="${escapeHtml(p.name)}">
+            <a class="hero-product" href="#/product/${encodeURIComponent(p.id)}" aria-label="${escapeHtml(p.name)}, ${formatPrice(p.price)}">
                 <img src="${escapeHtml(p.image)}" alt="" decoding="async"${slot === 'center' ? ' fetchpriority="high"' : ''}>
             </a>
-            ${off > 0 && slot !== 'center' ? `<span class="hero-badge" aria-hidden="true">-${off}%</span>` : ''}
+            ${off > 0 ? `<span class="hero-badge" aria-hidden="true">-${off}%</span>` : ''}
+            <span class="hero-tip" aria-hidden="true">${escapeHtml(p.brand)}<b>${formatPrice(p.price)}</b></span>
         </div></div>`;
     };
-    const mainOff = discountPercent(main);
+    const maxOff = Math.max(...picks.map(discountPercent));
     return `
         <div class="hero-stage" aria-hidden="true">
             <span class="stage-arch"></span>
@@ -810,13 +810,7 @@ function HeroShowcase(products, ids) {
             <span class="stage-floor"></span><span class="podium podium-center"></span>
         </div>
         ${picks.map((p, i) => item(p, slots[i])).join('')}
-        <a class="hero-price-tag" href="#/product/${encodeURIComponent(main.id)}">
-            ${mainOff > 0 ? `<span class="tag-off">-${mainOff}%</span>` : ''}
-            <span class="tag-brand">${escapeHtml(main.brand)}</span>
-            <span class="tag-name">${escapeHtml(main.name)}</span>
-            <span class="tag-price">${formatPrice(main.price)}${mainOff > 0 ? ` <s>${formatPrice(main.originalPrice)}</s>` : ''}</span>
-            <span class="tag-cta">Mua ngay</span>
-        </a>`;
+        ${maxOff > 0 ? `<a class="hero-seal" href="#/products?sort=discount"><small>Giảm đến</small><b>${maxOff}%</b><small>Xem deal</small></a>` : ''}`;
 }
 
 /**

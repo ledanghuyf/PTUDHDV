@@ -1430,38 +1430,38 @@ footer a:hover { color: var(--white); }
 .hp-fit.is-ready .hero-badge { opacity: 1; animation: pop 0.45s 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
 @keyframes heroIn { from { opacity: 0; transform: translateY(24px) scale(0.96); } }
 @keyframes fadeIn { from { opacity: 0; } }
-/* Thẻ sản phẩm chính: nhãn % ở góc, giá + giá gốc một hàng, nút Mua ngay */
-.hero-price-tag {
-    position: absolute; left: -14%; top: 0; z-index: 3;
-    display: grid; gap: 2px;
-    width: 41%; min-width: 180px;
-    padding: 14px 16px 12px;
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.96);
-    box-shadow: 0 16px 36px rgba(168, 30, 85, 0.18), 0 0 0 1px rgba(214, 160, 120, 0.25);
-    color: var(--ink);
-    animation: fadeIn 0.6s 0.6s ease-out backwards, floatY 5s ease-in-out infinite; animation-delay: 0.6s, -3.3s;
+/* Tem tròn "Giảm đến x%" ở góc trên trái, bấm mở trang Khuyến mãi */
+.hero-seal {
+    position: absolute; left: 1%; top: 4%; z-index: 3;
+    display: grid; place-content: center; justify-items: center;
+    width: 100px; aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 25%, #FF8DB0 0%, #E0457F 45%, #B8245F 100%);
+    box-shadow: 0 12px 26px rgba(168, 30, 85, 0.35);
+    color: #FFFFFF; text-align: center; line-height: 1.05;
+    rotate: -10deg;
+    animation: fadeIn 0.5s 0.6s ease-out backwards, floatY 5s ease-in-out infinite;
+    animation-delay: 0.6s, -3.3s;
 }
-.tag-off {
-    position: absolute; top: -10px; right: -10px;
-    padding: 5px 9px;
-    border-radius: 999px;
-    background: linear-gradient(135deg, #FF6B98 0%, #C92F6F 100%);
-    box-shadow: 0 6px 14px rgba(201, 47, 111, 0.4);
-    color: #FFFFFF; font-size: 0.8rem; font-weight: 800;
+.hero-seal::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 1.5px dashed rgba(255, 255, 255, 0.7); }
+.hero-seal small { font-size: 0.58rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.hero-seal b { font-family: var(--font-serif); font-size: 1.75rem; font-weight: 700; margin: 1px 0 2px; }
+.hero-seal:hover { filter: brightness(1.07); color: #FFFFFF; }
+/* Rê chuột vào sản phẩm: hiện hãng + giá phía trên */
+.hero-tip {
+    position: absolute; left: 50%; bottom: calc(100% + 12px); z-index: 4;
+    display: grid; justify-items: center; gap: 1px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 8px 20px rgba(168, 30, 85, 0.2);
+    color: var(--muted); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+    opacity: 0; translate: -50% 6px;
+    transition: opacity 0.2s ease, translate 0.2s ease;
+    pointer-events: none;
 }
-.tag-brand { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #B9825A; }
-.tag-name { font-size: 0.8rem; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.tag-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: 4px; font-size: 1.2rem; font-weight: 800; letter-spacing: -0.01em; color: var(--rose); }
-.tag-price s { font-size: 0.74rem; font-weight: 500; color: var(--muted); }
-.tag-cta {
-    margin-top: 8px; padding: 7px 0;
-    border-radius: 999px;
-    background: var(--rose); color: #FFFFFF;
-    text-align: center; font-size: 0.8rem; font-weight: 700;
-    transition: background 0.2s ease;
-}
-.hero-price-tag:hover .tag-cta { background: var(--rose-dark); }
+.hero-tip b { color: var(--rose); font-size: 0.86rem; letter-spacing: 0; text-transform: none; }
+.hp-fit:hover .hero-tip, .hero-product:focus-visible ~ .hero-tip { opacity: 1; translate: -50% 0; }
 
 /* Cụm từ đổi luân phiên ở tiêu đề */
 .hero-rotator { display: inline-block; transition: opacity 0.35s ease, transform 0.35s ease; }
@@ -1896,7 +1896,10 @@ body.is-admin .announcement-bar { display: none; }
 @media (max-width: 768px) {
     .announcement-bar { font-size: 0.76rem; padding: 6px 12px; }
     .hero-visual { max-width: 100%; }
-    .hero-chip, .hero-price-tag { display: none; }
+    .hero-chip, .hero-tip { display: none; }
+    .hero-seal { width: 76px; left: 0; top: 2%; }
+    .hero-seal b { font-size: 1.25rem; }
+    .hero-seal small { font-size: 0.46rem; }
     .hero-visual .hero-badge { font-size: 0.62rem; padding: 2px 6px; border-width: 1.5px; }
     .hero-subtitle { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.92rem; }
 }
