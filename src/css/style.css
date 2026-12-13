@@ -1359,6 +1359,23 @@ footer a:hover { color: var(--white); }
     border-radius: 50%;
     background: radial-gradient(ellipse at 50% 40%, #FFFFFF 0%, #FFE4EE 70%, #F9CFDD 100%);
 }
+.stage-arch::after {
+    content: ""; position: absolute; inset: 4% 5% 3%;
+    border-radius: inherit;
+    border: 1.5px solid rgba(255, 255, 255, 0.95);
+    box-shadow: 0 0 0 1px rgba(240, 120, 165, 0.12);
+}
+/* bóng mềm nơi sản phẩm đặt lên bục */
+.podium::after {
+    content: ""; position: absolute; left: 22%; right: 22%; top: -16%; height: 34%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(168, 30, 85, 0.28), transparent 70%);
+}
+.sparkle { position: absolute; color: #F07AA5; text-shadow: 0 0 8px rgba(255, 255, 255, 0.9); animation: twinkle 3.2s ease-in-out infinite; }
+.sp-1 { top: 12%; left: 22%; font-size: 1.1rem; }
+.sp-2 { top: 30%; right: 16%; font-size: 0.8rem; animation-delay: -1.1s; }
+.sp-3 { top: 6%; right: 30%; font-size: 0.7rem; animation-delay: -2.2s; }
+@keyframes twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.1); } }
 .podium-center { left: 26%; width: 48%; bottom: 10%; }
 .podium-left { left: 2%; width: 36%; bottom: 4%; }
 .podium-right { right: 2%; width: 36%; bottom: 4%; }
@@ -1667,11 +1684,11 @@ body.is-admin .announcement-bar { display: none; }
 }
 
 /* ----- Banner trang chủ (phía trên dải dịch vụ) ----- */
-.hero-section { padding: 28px 0 64px; }
+.hero-section { padding: 14px 0 46px; }
 .hero-container { grid-template-columns: 1fr 1fr; gap: 48px; }
-.hero-visual { max-width: 500px; }
-@media (min-width: 1500px) { .hero-visual { max-width: 580px; } }
-.hero-title { font-size: clamp(2.2rem, 3.6vw, 3.4rem); }
+.hero-visual { max-width: 420px; }
+@media (min-width: 1500px) { .hero-visual { max-width: 480px; } }
+.hero-title { font-size: clamp(2rem, 3.1vw, 2.9rem); }
 
 /* ----- Dải cam kết dịch vụ ----- */
 .service-strip { background: var(--white); border-bottom: 1px solid var(--line); }

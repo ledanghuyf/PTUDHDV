@@ -796,6 +796,7 @@ function HeroShowcase(products) {
     return `
         <div class="hero-stage" aria-hidden="true">
             <span class="stage-arch"></span>
+            <span class="sparkle sp-1">✦</span><span class="sparkle sp-2">✦</span><span class="sparkle sp-3">✦</span>
             <span class="podium podium-left"></span><span class="podium podium-right"></span><span class="podium podium-center"></span>
         </div>
         ${picks.map((p, i) => item(p, ['center', 'left', 'right'][i])).join('')}
