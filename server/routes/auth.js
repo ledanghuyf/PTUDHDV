@@ -4,6 +4,7 @@
  *   POST /api/auth/login     - đăng nhập email/SĐT/tên TK → { token, user }
  *   POST /api/auth/google    - đăng nhập bằng Google      → { token, user }
  *   GET  /api/auth/me        - tài khoản đang đăng nhập
+ *   PATCH /api/auth/me       - tự sửa họ tên, email, SĐT; đổi mật khẩu (phải nhập mật khẩu hiện tại)
  *   GET  /api/users          - danh sách tài khoản (Quản lý)
  *   PATCH /api/users/:id     - cấp / gỡ quyền quản lý (Quản lý)
  */
@@ -16,6 +17,9 @@ const EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 const MAX_LOGIN_FAILS = 5;
 const LOCK_MS = 15 * 60 * 1000;
 export const normalizePhone = value => String(value || '').replace(/\D/g, '').replace(/^84(?=\d{9,10}$)/, '0');
+const nameError = name => !name || name.length > 80 ? 'Vui lòng nhập họ và tên (tối đa 80 ký tự).' : '';
+const emailError = email => !EMAIL_RE.test(email) || email.length > 100 ? 'Email không hợp lệ.' : '';
+const phoneError = phone => !/^0\d{9,10}$/.test(phone) ? 'Số điện thoại phải bắt đầu bằng 0 và gồm 10–11 chữ số.' : '';
 
 export function authRoutes({ db, tokens, verifyGoogle }) {
     const router = Router();
@@ -27,10 +31,7 @@ export function authRoutes({ db, tokens, verifyGoogle }) {
         const email = String(req.body.email || '').trim().toLowerCase();
         const phone = normalizePhone(req.body.phone);
         const password = String(req.body.password || '');
-        const error = !name || name.length > 80 ? 'Vui lòng nhập họ và tên (tối đa 80 ký tự).'
-            : !EMAIL_RE.test(email) || email.length > 100 ? 'Email không hợp lệ.'
-            : !/^0\d{9,10}$/.test(phone) ? 'Số điện thoại phải bắt đầu bằng 0 và gồm 10–11 chữ số.'
-            : passwordError(password);
+        const error = nameError(name) || emailError(email) || phoneError(phone) || passwordError(password);
         if (error) throw httpError(400, error);
         if (await findUserBy('email', email)) throw httpError(409, 'Email này đã được đăng ký. Bạn đăng nhập nhé!');
         if (await findUserBy('phone', phone)) throw httpError(409, 'Số điện thoại này đã được đăng ký.');
@@ -95,6 +96,33 @@ export function authRoutes({ db, tokens, verifyGoogle }) {
     });
 
     router.get('/me', requireUser, (req, res) => res.json(publicUser(req.user)));
+
+    // Tài khoản Google chưa có mật khẩu thì đặt mới được ngay; đã có thì phải nhập đúng mật khẩu hiện tại
+    router.patch('/me', requireUser, async (req, res) => {
+        const user = req.user;
+        const name = String(req.body.name ?? user.name).trim();
+        const email = String(req.body.email ?? user.email ?? '').trim().toLowerCase();
+        const phone = normalizePhone(req.body.phone ?? user.phone);
+        const newPassword = String(req.body.newPassword || '');
+        const error = nameError(name) || (email && emailError(email)) || (phone && phoneError(phone))
+            || (!email && !phone && !user.username ? 'Cần giữ lại email hoặc số điện thoại để đăng nhập.' : '')
+            || (newPassword && passwordError(newPassword));
+        if (error) throw httpError(400, error);
+        const takenBy = async (column, value) =>
+            Boolean(value) && (await db.query(`SELECT id FROM users WHERE ${column} = ? AND id <> ?`, [value, user.id]))[0].length > 0;
+        if (await takenBy('email', email)) throw httpError(409, 'Email này đã được tài khoản khác sử dụng.');
+        if (await takenBy('phone', phone)) throw httpError(409, 'Số điện thoại này đã được tài khoản khác sử dụng.');
+
+        const changes = { name, email, phone };
+        if (newPassword) {
+            // 400 chứ không phải 401: trình duyệt gặp 401 sẽ tự đăng xuất
+            if (user.passwordHash && !(await verifyPassword(req.body.currentPassword || '', user))) throw httpError(400, 'Mật khẩu hiện tại không đúng.');
+            changes.salt = randomSalt();
+            changes.passwordHash = await hashPassword(newPassword, changes.salt);
+        }
+        await update(db, 'users', user.id, changes);
+        res.json(publicUser(await findUserBy('id', user.id)));
+    });
     return router;
 }
 

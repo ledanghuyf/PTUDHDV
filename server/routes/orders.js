@@ -6,7 +6,7 @@
  *   GET   /api/orders/:id                 - xem một đơn (id ngẫu nhiên, khó đoán; dùng cho trang "Đặt hàng thành công")
  *   PATCH /api/orders/:id                 - Quản lý: sửa trạng thái thanh toán; khách: chỉ đánh dấu đã gửi email
  *   POST  /api/orders/:id/approve         - Quản lý duyệt đơn: trừ kho + chuyển "Đang giao hàng" (một giao dịch)
- *   POST  /api/orders/:id/cancel          - Quản lý từ chối đơn đang chờ (hoàn kho nếu đơn đã trừ kho)
+ *   POST  /api/orders/:id/cancel          - Quản lý từ chối / khách tự hủy đơn của mình khi còn chờ duyệt (hoàn kho nếu đã trừ)
  *   POST  /api/orders/:id/deliver         - Quản lý xác nhận đã giao
  */
 import { Router } from 'express';
@@ -167,7 +167,7 @@ export function orderRoutes({ db }) {
             if (!row) throw httpError(404, 'Không tìm thấy đơn hàng.');
             if (!allowedStatuses.includes(row.status)) throw httpError(409, 'Đơn đã được xử lý ở nơi khác, danh sách sẽ được tải lại.');
             const [items] = await conn.query('SELECT * FROM order_items WHERE orderId = ? AND productId IS NOT NULL', [row.id]);
-            await update(conn, 'orders', row.id, await handler(conn, row, items));
+            await update(conn, 'orders', row.id, await handler(conn, row, items, req));
             await conn.commit();
         } catch (error) {
             await conn.rollback();
@@ -196,7 +196,8 @@ export function orderRoutes({ db }) {
         };
     }));
 
-    router.post('/:id/cancel', requireManager, orderAction(PENDING_STATUSES, async (conn, order, items) => {
+    router.post('/:id/cancel', requireUser, orderAction(PENDING_STATUSES, async (conn, order, items, req) => {
+        if (req.user.role !== ROLES.MANAGER && order.userId !== req.user.id) throw httpError(403, 'Bạn chỉ hủy được đơn hàng của mình.');
         if (order.stockApplied !== 0) { // đơn đã trừ kho thì hoàn lại
             for (const item of items) {
                 await conn.query('UPDATE products SET stock = stock + ?, soldCount = GREATEST(soldCount - ?, 0) WHERE id = ?',

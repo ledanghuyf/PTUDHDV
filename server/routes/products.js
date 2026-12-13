@@ -6,10 +6,13 @@
  *   DELETE /api/products/:id                  - xóa (Quản lý)
  *   GET    /api/reviews?productId=            - công khai
  *   POST   /api/reviews                       - gửi đánh giá (khách; đã đăng nhập thì gắn tài khoản; Quản lý không gửi)
+ *   GET    /api/wishlist                      - id các sản phẩm yêu thích của tài khoản đang đăng nhập
+ *   PUT    /api/wishlist/:productId           - thêm vào yêu thích
+ *   DELETE /api/wishlist/:productId           - bỏ khỏi yêu thích
  */
 import { Router } from 'express';
 import { fromRow, insert, update } from '../db.js';
-import { ROLES, requireManager, httpError } from '../auth.js';
+import { ROLES, requireUser, requireManager, httpError } from '../auth.js';
 
 const isInt = (value, min = 0) => Number.isInteger(Number(value)) && Number(value) >= min && value !== '' && value !== null;
 
@@ -95,6 +98,28 @@ export function reviewRoutes({ db }) {
         });
         const [rows] = await db.query('SELECT * FROM reviews WHERE id = ?', [id]);
         res.status(201).json(fromRow('reviews', rows[0]));
+    });
+    return router;
+}
+
+export function wishlistRoutes({ db }) {
+    const router = Router();
+    router.use(requireUser);
+    const listIds = async userId =>
+        (await db.query('SELECT productId FROM wishlists WHERE userId = ? ORDER BY createdAt', [userId]))[0].map(r => String(r.productId));
+
+    router.get('/', async (req, res) => res.json(await listIds(req.user.id)));
+
+    router.put('/:productId', async (req, res) => {
+        const [products] = await db.query('SELECT id FROM products WHERE id = ?', [req.params.productId]);
+        if (!products[0]) throw httpError(404, 'Không tìm thấy sản phẩm.');
+        await db.query('INSERT IGNORE INTO wishlists (userId, productId) VALUES (?, ?)', [req.user.id, products[0].id]);
+        res.json(await listIds(req.user.id));
+    });
+
+    router.delete('/:productId', async (req, res) => {
+        await db.query('DELETE FROM wishlists WHERE userId = ? AND productId = ?', [req.user.id, req.params.productId]);
+        res.json(await listIds(req.user.id));
     });
     return router;
 }

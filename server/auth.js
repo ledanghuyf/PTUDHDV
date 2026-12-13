@@ -29,8 +29,8 @@ export async function verifyPassword(password, user) {
 
 /** Thông tin tài khoản được phép trả về trình duyệt (không có muối, mã băm) */
 export function publicUser(row) {
-    const { id, username, name, email, phone, role, googleId, createdAt } = fromRow('users', row);
-    return { id, username, name, email, phone, role, hasGoogle: Boolean(googleId), createdAt };
+    const { id, username, name, email, phone, role, googleId, passwordHash, createdAt } = fromRow('users', row);
+    return { id, username, name, email, phone, role, hasGoogle: Boolean(googleId), hasPassword: Boolean(passwordHash), createdAt };
 }
 
 // ===== Token =====

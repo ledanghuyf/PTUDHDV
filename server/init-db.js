@@ -12,7 +12,7 @@ import { DB_CONFIG, insert } from './db.js';
 const SCHEMA_FILE = fileURLToPath(new URL('../database/schema.sql', import.meta.url));
 export const SEED_FILE = fileURLToPath(new URL('../database/seed.json', import.meta.url));
 // Thứ tự xóa: bảng con trước bảng cha (khóa ngoại)
-const TABLES = ['order_items', 'orders', 'reviews', 'coupons', 'settings', 'products', 'users'];
+const TABLES = ['wishlists', 'order_items', 'orders', 'reviews', 'coupons', 'settings', 'products', 'users'];
 
 /**
  * @param {{database?: string, reset?: boolean, seedFile?: string}} options

@@ -5,7 +5,7 @@ import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { createTokenService, readUser, verifyGoogleCredential } from './auth.js';
 import { authRoutes, userRoutes } from './routes/auth.js';
-import { productRoutes, reviewRoutes } from './routes/products.js';
+import { productRoutes, reviewRoutes, wishlistRoutes } from './routes/products.js';
 import { couponRoutes, settingsRoutes } from './routes/shop.js';
 import { orderRoutes } from './routes/orders.js';
 
@@ -32,6 +32,7 @@ export function createApp({ db, jwtSecret, googleClientId = '', verifyGoogle }) 
     api.use('/users', userRoutes(ctx));
     api.use('/products', productRoutes(ctx));
     api.use('/reviews', reviewRoutes(ctx));
+    api.use('/wishlist', wishlistRoutes(ctx));
     api.use('/coupons', couponRoutes(ctx));
     api.use('/settings', settingsRoutes(ctx));
     api.use('/orders', orderRoutes(ctx));

@@ -82,6 +82,17 @@ export const loginWithGoogle = (credential) =>
 export const getMe = () =>
     request('/auth/me', 'Không thể tải thông tin tài khoản.');
 
+/** Tự sửa thông tin / đổi mật khẩu @param {{name?, email?, phone?, currentPassword?, newPassword?}} data */
+export const updateMe = (data) =>
+    request('/auth/me', 'Không thể lưu thông tin tài khoản.', sendJson('PATCH', data));
+
+// Sản phẩm yêu thích của tài khoản đang đăng nhập (mảng id)
+export const getSavedWishlist = () =>
+    request('/wishlist', 'Không thể tải danh sách yêu thích.');
+
+export const saveWish = (id, wished) =>
+    request(`/wishlist/${encodeURIComponent(id)}`, 'Không thể lưu sản phẩm yêu thích.', { method: wished ? 'PUT' : 'DELETE' });
+
 // Quản lý: danh sách tài khoản, cấp/gỡ quyền
 export const getUsers = () =>
     request('/users', 'Không thể tải danh sách tài khoản.');

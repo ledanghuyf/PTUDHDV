@@ -999,6 +999,7 @@ function updateAccountLink() {
 function afterLogin({ user, token }) {
     auth.setSession(user, token);
     updateAccountLink();
+    wishlist.syncWishlist().catch(error => console.error(error));
     const next = NEXT_PAGES[hashParams().get('next')];
     window.location.hash = next && (next !== '#/admin' || auth.isManager()) ? next
         : auth.isManager() ? '#/admin' : '#/tai-khoan';
@@ -1138,13 +1139,52 @@ async function accountView() {
         setTitle('Tài khoản');
         app.innerHTML = `<div class="container">${ui.AccountPage(user, sortNewestOrders(orders), auth.isManager())}</div>`;
         document.getElementById('logout-btn').addEventListener('click', logout);
+        document.getElementById('profile-form')?.addEventListener('submit', e => {
+            e.preventDefault();
+            const { name, email, phone } = Object.fromEntries(new FormData(e.target));
+            saveAccount(e.target, { name, email, phone }, 'Đã lưu thông tin tài khoản');
+        });
+        document.getElementById('password-form')?.addEventListener('submit', e => {
+            e.preventDefault();
+            const { currentPassword, newPassword, confirm } = Object.fromEntries(new FormData(e.target));
+            const error = auth.passwordError(newPassword) || (newPassword !== confirm ? 'Mật khẩu nhập lại không khớp.' : '');
+            if (error) return toast(error, 'error');
+            saveAccount(e.target, { currentPassword, newPassword }, 'Đã cập nhật mật khẩu');
+        });
+        app.querySelectorAll('[data-cancel-order]').forEach(button => button.addEventListener('click', async () => {
+            if (!confirm(`Hủy đơn #${button.dataset.code}? Đơn đã hủy không khôi phục được.`)) return;
+            button.disabled = true;
+            try {
+                await api.orderAction(button.dataset.cancelOrder, 'cancel');
+                toast(`Đã hủy đơn #${button.dataset.code}`, 'info');
+            } catch (error) {
+                toast(error.message, 'error'); // VD: Quản lý vừa duyệt đơn
+            }
+            router();
+        }));
     };
+}
+
+/** Gửi form tài khoản; thành công thì cập nhật phiên (tên trên header) và vẽ lại trang */
+async function saveAccount(form, data, message) {
+    const button = form.querySelector('[type="submit"]');
+    button.disabled = true;
+    try {
+        auth.setSession(await api.updateMe(data));
+        updateAccountLink();
+        toast(message);
+        router();
+    } catch (error) {
+        toast(error.message, 'error');
+        button.disabled = false;
+    }
 }
 
 const sortNewestOrders = orders => [...orders].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
 function logout() {
     auth.clearSession();
+    wishlist.clearWishlist();
     updateAccountLink();
     toast('Đã đăng xuất. Hẹn gặp lại bạn! 👋', 'info');
     window.location.hash = '#/';
@@ -1282,6 +1322,7 @@ async function init() {
     const [shopSettings, publicConfig] = await Promise.all([
         api.getSettings().catch(() => ({})),
         api.getPublicConfig().catch(() => ({})), // Client ID đăng nhập Google (GOOGLE_CLIENT_ID trong .env)
+        wishlist.syncWishlist().catch(() => {}), // đã đăng nhập: lấy danh sách yêu thích của tài khoản
     ]);
     SHOP.googleClientId = publicConfig.googleClientId || '';
     applySettings(shopSettings);

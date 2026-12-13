@@ -9,7 +9,7 @@ mà gọi các dịch vụ qua API:
 | Dịch vụ | Vai trò trong hệ thống |
 |---------|------------------------|
 | **RESTful API** (Node.js + Express) | Sản phẩm, đơn hàng, tài khoản, đánh giá, mã giảm giá, nội dung trang; đăng nhập bằng token (JWT), phân quyền Khách hàng / Quản lý |
-| **CSDL MySQL** (XAMPP – MariaDB) | Lưu toàn bộ dữ liệu trong 7 bảng có khóa ngoại (xem [CSDL & API](#csdl--api)) |
+| **CSDL MySQL** (XAMPP – MariaDB) | Lưu toàn bộ dữ liệu trong 8 bảng có khóa ngoại (xem [CSDL & API](#csdl--api)) |
 | **API đơn vị hành chính Việt Nam** ([provinces.open-api.vn](https://provinces.open-api.vn)) | Chọn Tỉnh/Thành phố → Phường/Xã khi nhập địa chỉ giao hàng |
 | **VietQR** ([vietqr.io](https://vietqr.io)) | Tạo mã QR chuyển khoản đúng số tiền và nội dung đơn |
 | **Google Apps Script** | Gửi email xác nhận / cập nhật trạng thái đơn bằng Gmail của cửa hàng; làm cầu nối gọi Gemini API (giữ kín API key) |
@@ -50,7 +50,7 @@ Các file này nằm trong `setup/windows/`: `mo-web.vbs`, `tat-web.vbs`, `tao-b
 git clone https://github.com/ledanghuyf/PTUDHDV.git
 cd PTUDHDV
 npm install        # cài Express, mysql2, jsonwebtoken — chỉ cần chạy 1 lần
-npm start          # chạy server: API + trang web (lần đầu tự tạo CSDL "mypham", 7 bảng, 100 sản phẩm mẫu)
+npm start          # chạy server: API + trang web (lần đầu tự tạo CSDL "mypham", 8 bảng, 100 sản phẩm mẫu)
 ```
 3. Mở trình duyệt vào **http://localhost:3000**. Dừng server: bấm **Ctrl + C** trong cửa sổ lệnh.
 
@@ -118,8 +118,9 @@ Kiểm tra API cần MySQL đang chạy; MySQL tắt thì nhóm này được b�
   (sản phẩm Quản lý gắn "Nổi bật" lên trước)
 - Header 2 tầng: logo, ô tìm kiếm, tài khoản, tra cứu đơn, yêu thích, giỏ hàng + thanh danh mục; thanh thông báo khuyến mãi
 - **Đăng nhập / Đăng ký** (`#/dang-nhap`, `#/dang-ky`): đăng nhập bằng email, số điện thoại hoặc tên tài khoản;
-  trang **Tài khoản** (`#/tai-khoan`) xem thông tin và lịch sử đơn hàng; khi đã đăng nhập, thanh toán tự điền
-  họ tên / SĐT / email và đơn được gắn với tài khoản
+  trang **Tài khoản** (`#/tai-khoan`) xem lịch sử đơn hàng, **sửa họ tên / email / SĐT**, **đổi mật khẩu**
+  (tài khoản Google chưa có mật khẩu thì đặt mới), **tự hủy đơn** khi còn "Chờ duyệt"; khi đã đăng nhập, thanh toán
+  tự điền họ tên / SĐT / email và đơn được gắn với tài khoản
 - **Đăng nhập với Google**: khách mới tự tạo tài khoản; email đã đăng ký thì liên kết vào tài khoản sẵn có
 - **Tư vấn AI** (nút góc phải): hỏi "da dầu mụn nên dùng gì?", "son đỏ dưới 300k"... → trợ lý trả lời và hiện
   thẻ sản phẩm còn hàng trong shop để bấm xem ngay; nhớ ngữ cảnh các câu hỏi trước
@@ -127,7 +128,8 @@ Kiểm tra API cần MySQL đang chạy; MySQL tắt thì nhóm này được b�
   **giảm giá nhiều**, giá), nút **Xóa bộ lọc**
 - Giá khuyến mãi: giá gốc gạch ngang + nhãn **-x%** + "Tiết kiệm ..."
 - Chi tiết sản phẩm: mô tả đầy đủ, đánh giá, **Thêm vào giỏ** / **Mua ngay**, **Yêu thích**
-- **Yêu thích** (trái tim): lưu trong trình duyệt, trang `#/wishlist`
+- **Yêu thích** (trái tim), trang `#/wishlist`: khách vãng lai lưu trong trình duyệt; đã đăng nhập thì lưu vào bảng
+  `wishlists` (đăng nhập ở máy khác vẫn thấy), sản phẩm đã thích trước khi đăng nhập được gộp vào tài khoản
 - Giỏ hàng: thanh **"Mua thêm X để được miễn phí vận chuyển"**, xóa sản phẩm có **Hoàn tác**
 - Thanh toán:
   - Địa chỉ theo đơn vị hành chính mới (Tỉnh/Thành phố → Phường/Xã, sau sáp nhập 01/07/2025) + Địa chỉ cụ thể
@@ -184,7 +186,7 @@ Kiểm tra API cần MySQL đang chạy; MySQL tắt thì nhóm này được b�
 | Khách đặt hàng (từ giỏ hàng / Mua ngay) | Khách | Chờ duyệt | Chỉ kiểm tra còn đủ hàng, **chưa trừ** |
 | Duyệt đơn (chuyển khoản: đối soát tiền về trước) | Quản lý | Đang giao hàng | **Trừ kho**, cộng lượt bán |
 | Giao xong | Quản lý | Đã giao (đã thanh toán) | — |
-| Từ chối đơn đang chờ | Quản lý | Đã hủy | Không đổi (đơn cũ đã trừ lúc đặt thì hoàn kho) |
+| Từ chối đơn đang chờ / khách tự hủy đơn của mình | Quản lý / Khách | Đã hủy | Không đổi (đơn cũ đã trừ lúc đặt thì hoàn kho) |
 
 Địa chỉ lấy từ API miễn phí [provinces.open-api.vn](https://provinces.open-api.vn) (v2: 34 tỉnh/thành, phường/xã
 sau sáp nhập). Đơn lưu cả chuỗi địa chỉ (`address`) và mã tỉnh/phường (`addressDetail`, kiểu JSON),
@@ -201,6 +203,7 @@ cùng `subtotal`, `discount`, `couponCode`, `shippingFee`, `totalAmount`.
 | `coupons` | Mã giảm giá: loại (%, tiền, freeship), giá trị, đơn tối thiểu, giảm tối đa, hạn dùng | — |
 | `orders` | Đơn hàng: thông tin khách, địa chỉ, tiền, thanh toán, trạng thái, thời điểm duyệt/hủy/giao | `userId` → users |
 | `order_items` | Sản phẩm trong đơn: tên + giá lúc mua, số lượng | `orderId` → orders (xóa theo), `productId` → products |
+| `wishlists` | Sản phẩm yêu thích của từng tài khoản (khóa chính: userId + productId) | `userId` → users, `productId` → products (cùng xóa theo) |
 | `settings` | Nội dung trang do Quản lý chỉnh (thanh thông báo, banner, phí ship...) | — |
 
 Dữ liệu mẫu ban đầu: [`database/seed.json`](database/seed.json) (100 sản phẩm, 3 mã giảm giá `WELCOME10`, `FREESHIP`,
@@ -211,6 +214,7 @@ Dữ liệu mẫu ban đầu: [`database/seed.json`](database/seed.json) (100 s�
 |-------------|-----------|-------|-----------|
 | POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/google` | Công khai | Đăng ký / đăng nhập → `{ token, user }` |
 | GET | `/api/auth/me` | Đã đăng nhập | Thông tin tài khoản |
+| PATCH | `/api/auth/me` | Đã đăng nhập | Sửa họ tên / email / SĐT; đổi mật khẩu (cần mật khẩu hiện tại) |
 | GET | `/api/products`, `/api/products/:id` | Công khai | Danh sách / chi tiết sản phẩm |
 | POST, PATCH, DELETE | `/api/products`, `/api/products/:id` | Quản lý | Thêm / sửa / xóa sản phẩm |
 | GET, POST | `/api/reviews?productId=`, `/api/reviews` | Công khai | Xem / gửi đánh giá |
@@ -218,11 +222,13 @@ Dữ liệu mẫu ban đầu: [`database/seed.json`](database/seed.json) (100 s�
 | GET | `/api/orders` | Đã đăng nhập | Quản lý: tất cả đơn; khách: đơn của mình |
 | GET | `/api/orders/lookup?code=&phone=` | Công khai | Tra cứu đơn (phải đúng SĐT) |
 | GET | `/api/orders/:id` | Công khai | Xem một đơn (trang "Đặt hàng thành công") |
-| POST | `/api/orders/:id/approve`, `/cancel`, `/deliver` | Quản lý | Duyệt (trừ kho) / từ chối (hoàn kho nếu cần) / đã giao — mỗi thao tác là một giao dịch |
+| POST | `/api/orders/:id/cancel` | Quản lý / khách sở hữu đơn | Hủy đơn đang chờ duyệt (giao dịch, hoàn kho nếu cần) |
+| POST | `/api/orders/:id/approve`, `/deliver` | Quản lý | Duyệt (trừ kho) / đã giao — mỗi thao tác là một giao dịch |
 | PATCH | `/api/orders/:id` | Quản lý (khách: chỉ `emailSent`) | Sửa trạng thái thanh toán / đánh dấu đã gửi email |
 | GET | `/api/coupons/check?code=` | Công khai | Kiểm tra một mã giảm giá |
 | GET, POST, PATCH, DELETE | `/api/coupons`, `/api/coupons/:id` | Quản lý | Quản lý mã giảm giá |
 | GET, PATCH | `/api/settings` | Công khai / Quản lý | Xem / sửa nội dung trang |
+| GET, PUT, DELETE | `/api/wishlist`, `/api/wishlist/:productId` | Đã đăng nhập | Xem / thêm / bỏ sản phẩm yêu thích |
 | GET, PATCH | `/api/users`, `/api/users/:id` | Quản lý | Danh sách tài khoản, cấp / gỡ quyền quản lý |
 
 Lỗi trả về dạng `{ "error": "thông báo tiếng Việt" }` với mã HTTP 400 (dữ liệu sai), 401 (chưa đăng nhập / token
@@ -264,7 +270,7 @@ PTUDHDV/
 │   └── routes/                  # auth.js (tài khoản), products.js (sản phẩm, đánh giá),
 │                                # orders.js (đơn hàng), shop.js (mã giảm giá, nội dung trang)
 ├── database/
-│   ├── schema.sql               # Lệnh tạo 7 bảng (có thể import bằng phpMyAdmin)
+│   ├── schema.sql               # Lệnh tạo 8 bảng (có thể import bằng phpMyAdmin)
 │   └── seed.json                # Dữ liệu mẫu ban đầu
 ├── src/                         # Giao diện web (server phục vụ thư mục này)
 │   ├── index.html               # Khung trang: header, thanh danh mục, footer

@@ -1146,7 +1146,8 @@ export function AccountPage(user, orders, isManagerUser) {
                                     <td>${new Date(o.timestamp).toLocaleDateString('vi-VN')}</td>
                                     <td>${(o.items || []).reduce((n, i) => n + i.quantity, 0)} sản phẩm</td>
                                     <td><strong>${formatPrice(o.totalAmount)}</strong></td>
-                                    <td>${badge(o.status)}</td>
+                                    <td>${badge(o.status)}${isPendingOrder(o) ? `
+                                        <button type="button" class="link-btn danger cancel-order-btn" data-cancel-order="${escapeHtml(o.id)}" data-code="${escapeHtml(orderCodeOf(o))}">Hủy đơn</button>` : ''}</td>
                                 </tr>`).join('')}
                         </tbody>
                     </table>
@@ -1156,7 +1157,56 @@ export function AccountPage(user, orders, isManagerUser) {
                     <p>Khám phá các sản phẩm đang giảm giá nhé 💄</p>
                     <a href="#/products?sort=discount" class="btn">Xem khuyến mãi</a>
                 </div>`}
+                ${isManagerUser ? '' : AccountSettings(user)}
             </section>
         </div>
     `;
+}
+
+/** Form sửa thông tin cá nhân + đổi mật khẩu (tài khoản Google chưa có mật khẩu thì "Đặt mật khẩu") */
+function AccountSettings(user) {
+    return `
+        <h2 class="account-settings-title">Thông tin tài khoản</h2>
+        <div class="account-forms">
+            <form id="profile-form" class="account-form">
+                <h3>Thông tin cá nhân</h3>
+                <div class="form-group">
+                    <label for="acc-name">Họ và tên <span class="required">*</span></label>
+                    <input type="text" id="acc-name" name="name" required maxlength="80" autocomplete="name" value="${escapeHtml(user.name || '')}">
+                </div>
+                <div class="form-group">
+                    <label for="acc-email">Email</label>
+                    <input type="email" id="acc-email" name="email" maxlength="100" autocomplete="email" value="${escapeHtml(user.email || '')}">
+                </div>
+                <div class="form-group">
+                    <label for="acc-phone">Số điện thoại</label>
+                    <input type="tel" id="acc-phone" name="phone" pattern="0[0-9]{9,10}" inputmode="numeric" autocomplete="tel" value="${escapeHtml(user.phone || '')}"
+                           title="Số điện thoại phải bắt đầu bằng 0 và gồm 10–11 chữ số.">
+                    <small>Cần giữ ít nhất email hoặc số điện thoại để đăng nhập.</small>
+                </div>
+                <button type="submit" class="btn">Lưu thông tin</button>
+            </form>
+            <form id="password-form" class="account-form">
+                <h3>${user.hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu'}</h3>
+                ${user.hasPassword ? `
+                <div class="form-group">
+                    <label for="acc-current">Mật khẩu hiện tại <span class="required">*</span></label>
+                    <input type="password" id="acc-current" name="currentPassword" required autocomplete="current-password" placeholder="Nhập mật khẩu đang dùng">
+                </div>` : `
+                <p class="account-note">Bạn đang đăng nhập bằng Google. Đặt mật khẩu để đăng nhập thêm bằng email hoặc số điện thoại.</p>`}
+                <div class="form-group">
+                    <label for="acc-new">Mật khẩu mới <span class="required">*</span></label>
+                    <div class="password-field">
+                        <input type="password" id="acc-new" name="newPassword" required minlength="8" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự">
+                        <button type="button" class="toggle-password" aria-label="Hiện mật khẩu">Hiện</button>
+                    </div>
+                    <small>Ít nhất 8 ký tự, có cả chữ và số.</small>
+                </div>
+                <div class="form-group">
+                    <label for="acc-confirm">Nhập lại mật khẩu mới <span class="required">*</span></label>
+                    <input type="password" id="acc-confirm" name="confirm" required autocomplete="new-password" placeholder="Nhập lại mật khẩu mới">
+                </div>
+                <button type="submit" class="btn">${user.hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu'}</button>
+            </form>
+        </div>`;
 }

@@ -287,6 +287,66 @@ it('đăng nhập Google: tạo tài khoản mới, liên kết email có sẵn,
     assert.equal((await call('POST', '/auth/google', { credential: 'rac' })).status, 401);
 });
 
+it('tài khoản: tự sửa thông tin, chặn trùng; đổi mật khẩu cần mật khẩu cũ; Google đặt mật khẩu mới', async () => {
+    const reg = (await call('POST', '/auth/register', { name: 'Thu', email: 'thu@gmail.com', phone: '0955555555', password: 'mai12345' })).body;
+    const token = reg.token;
+    assert.equal(reg.user.hasPassword, true);
+    assert.equal((await call('PATCH', '/auth/me', { name: 'Mai' })).status, 401);
+
+    const edited = await call('PATCH', '/auth/me', { name: 'Trần Mai', email: 'Mai.Tran@Gmail.com', phone: '+84 944 444 444' }, token);
+    assert.equal(edited.status, 200);
+    assert.deepEqual([edited.body.name, edited.body.email, edited.body.phone], ['Trần Mai', 'mai.tran@gmail.com', '0944444444']);
+    assert.ok(!('passwordHash' in edited.body));
+    assert.equal((await call('PATCH', '/auth/me', { email: 'lan@gmail.com' }, token)).status, 409);
+    assert.equal((await call('PATCH', '/auth/me', { phone: '123' }, token)).status, 400);
+    assert.equal((await call('PATCH', '/auth/me', { email: '', phone: '' }, token)).status, 400);
+
+    const wrong = await call('PATCH', '/auth/me', { currentPassword: 'sai12345', newPassword: 'moi12345' }, token);
+    assert.equal(wrong.status, 400); // không phải 401, để trình duyệt không tự đăng xuất
+    assert.equal((await call('PATCH', '/auth/me', { currentPassword: 'mai12345', newPassword: 'ngan' }, token)).status, 400);
+    assert.equal((await call('PATCH', '/auth/me', { currentPassword: 'mai12345', newPassword: 'moi12345' }, token)).status, 200);
+    assert.equal(await login('0944444444', 'mai12345'), undefined);
+    assert.ok(await login('0944444444', 'moi12345'));
+
+    // tài khoản tạo bằng Google chưa có mật khẩu → đặt mới không cần mật khẩu cũ, sau đó đăng nhập bằng email được
+    const google = (await call('POST', '/auth/google', { credential: 'google:g-mai:mai.g@gmail.com' })).body;
+    assert.equal(google.user.hasPassword, false);
+    assert.equal((await call('PATCH', '/auth/me', { newPassword: 'gmai1234' }, google.token)).body.hasPassword, true);
+    assert.ok(await login('mai.g@gmail.com', 'gmai1234'));
+});
+
+it('khách tự hủy đơn của mình khi còn chờ duyệt; không hủy đơn người khác / đơn đã duyệt', async () => {
+    const lan = await login('lan@gmail.com', 'hoa12345');
+    const mai = await login('0944444444', 'moi12345');
+    const manager = await login('admin', 'quanly123');
+    const order = (await call('POST', '/orders', orderBody({ code: 'H1UYDONX', items: [{ id: '6', quantity: 1 }] }), lan)).body;
+    const guest = (await call('POST', '/orders', orderBody({ code: 'H2UYDONX', items: [{ id: '6', quantity: 1 }] }))).body;
+
+    assert.equal((await call('POST', `/orders/${order.id}/cancel`)).status, 401);
+    assert.equal((await call('POST', `/orders/${order.id}/cancel`, undefined, mai)).status, 403);
+    assert.equal((await call('POST', `/orders/${guest.id}/cancel`, undefined, lan)).status, 403);
+    const cancelled = await call('POST', `/orders/${order.id}/cancel`, undefined, lan);
+    assert.equal(cancelled.body.status, 'Đã hủy');
+    assert.equal((await call('POST', `/orders/${order.id}/cancel`, undefined, lan)).status, 409);
+
+    const shipped = (await call('POST', '/orders', orderBody({ code: 'H3UYDONX', items: [{ id: '6', quantity: 1 }] }), lan)).body;
+    await call('POST', `/orders/${shipped.id}/approve`, undefined, manager);
+    assert.equal((await call('POST', `/orders/${shipped.id}/cancel`, undefined, lan)).status, 409);
+});
+
+it('yêu thích: lưu theo tài khoản trong CSDL, không trùng, sản phẩm phải tồn tại', async () => {
+    const lan = await login('lan@gmail.com', 'hoa12345');
+    const mai = await login('0944444444', 'moi12345');
+    assert.equal((await call('GET', '/wishlist')).status, 401);
+    assert.deepEqual((await call('GET', '/wishlist', undefined, lan)).body, []);
+    await call('PUT', '/wishlist/3', undefined, lan);
+    await call('PUT', '/wishlist/3', undefined, lan);
+    assert.deepEqual((await call('PUT', '/wishlist/7', undefined, lan)).body, ['3', '7']);
+    assert.equal((await call('PUT', '/wishlist/99999', undefined, lan)).status, 404);
+    assert.deepEqual((await call('GET', '/wishlist', undefined, mai)).body, []);
+    assert.deepEqual((await call('DELETE', '/wishlist/3', undefined, lan)).body, ['7']);
+});
+
 test('MySQL chưa bật → server vẫn chạy, API báo 503 hướng dẫn bật MySQL trong XAMPP', async () => {
     const deadDb = mysql.createPool({ host: '127.0.0.1', port: 1, user: 'root', connectTimeout: 2000 }); // cổng không có MySQL
     const app = createApp({ db: deadDb, jwtSecret: 'x' }).listen(0);

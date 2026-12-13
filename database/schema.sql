@@ -99,6 +99,16 @@ CREATE TABLE IF NOT EXISTS order_items (
     CONSTRAINT fk_items_product FOREIGN KEY (productId) REFERENCES products(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Sản phẩm yêu thích của từng tài khoản
+CREATE TABLE IF NOT EXISTS wishlists (
+    userId     VARCHAR(32)  NOT NULL,
+    productId  INT UNSIGNED NOT NULL,
+    createdAt  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (userId, productId),
+    CONSTRAINT fk_wish_user FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_wish_product FOREIGN KEY (productId) REFERENCES products(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Nội dung trang do Quản lý chỉnh (thanh thông báo, banner, phí ship...): mỗi dòng một khóa, giá trị dạng JSON
 CREATE TABLE IF NOT EXISTS settings (
     name   VARCHAR(50) NOT NULL PRIMARY KEY,
