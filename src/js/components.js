@@ -791,7 +791,7 @@ function HeroShowcase(products, ids) {
     const picks = pickHeroProducts(products, ids);
     if (!picks.length) return '';
     const [main] = picks;
-    const slots = ['center', 'left', 'right', 'back-left', 'back-right'];
+    const slots = ['center', 'inner-left', 'inner-right', 'outer-left', 'outer-right'];
     const item = (p, slot) => { // món giữa không gắn huy hiệu: thẻ giá đã ghi % giảm
         const off = discountPercent(p);
         return `
@@ -802,8 +802,6 @@ function HeroShowcase(products, ids) {
             ${off > 0 && slot !== 'center' ? `<span class="hero-badge" aria-hidden="true">-${off}%</span>` : ''}
         </div></div>`;
     };
-    // thứ tự vẽ: hàng sau trước, giữa, rồi hàng trước (không dùng z-index vì sẽ làm mất hoà nền)
-    const order = [3, 4, 0, 1, 2].filter(i => picks[i]);
     const mainOff = discountPercent(main);
     return `
         <div class="hero-stage" aria-hidden="true">
@@ -811,12 +809,13 @@ function HeroShowcase(products, ids) {
             <span class="sparkle sp-1">✦</span><span class="sparkle sp-2">✦</span><span class="sparkle sp-3">✦</span>
             <span class="stage-floor"></span><span class="podium podium-center"></span>
         </div>
-        ${order.map(i => item(picks[i], slots[i])).join('')}
+        ${picks.map((p, i) => item(p, slots[i])).join('')}
         <a class="hero-price-tag" href="#/product/${encodeURIComponent(main.id)}">
+            ${mainOff > 0 ? `<span class="tag-off">-${mainOff}%</span>` : ''}
             <span class="tag-brand">${escapeHtml(main.brand)}</span>
             <span class="tag-name">${escapeHtml(main.name)}</span>
-            <span class="tag-price">${formatPrice(main.price)}${mainOff > 0 ? ` <s>${formatPrice(main.originalPrice)}</s> <em class="tag-off">-${mainOff}%</em>` : ''}</span>
-            <span class="tag-cta">Mua ngay →</span>
+            <span class="tag-price">${formatPrice(main.price)}${mainOff > 0 ? ` <s>${formatPrice(main.originalPrice)}</s>` : ''}</span>
+            <span class="tag-cta">Mua ngay</span>
         </a>`;
 }
 
