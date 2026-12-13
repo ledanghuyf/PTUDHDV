@@ -782,123 +782,28 @@ export function WishlistPage(products) {
 }
 
 /**
- * Hình minh hoạ banner: bộ mỹ phẩm (son, serum, chai dưỡng, hũ kem, tuýp) trên bục, kèm hoa lá lấp lánh.
- * Mỗi món có lớp riêng để bay nhẹ lệch nhịp; lọ serum có vệt sáng lướt qua.
+ * Ảnh banner: 3 sản phẩm nổi bật còn hàng (ảnh chụp thật) đặt trên bục, món giá cao nhất ở giữa.
+ * Ảnh nền trắng được hoà vào nền bằng mix-blend-mode: multiply (CSS).
  */
-function HeroArt() {
-    const petals = n => Array.from({ length: n }, (_, i) => `<use href="#petal" transform="rotate(${(360 / n) * i})"/>`).join('');
-    // Lớp ngoài giữ vị trí (transform attribute), lớp trong mang animation CSS
-    const sparkle = (x, y, s, cls = '') =>
-        `<g transform="translate(${x} ${y}) scale(${s})"><path class="sparkle ${cls}" d="M0-20C2-6 6-2 20 0 6 2 2 6 0 20-2 6-6 2-20 0-6-2-2-6 0-20z"/></g>`;
-    const flower = (x, y, s, cls) => `
-        <g transform="translate(${x} ${y}) scale(${s})">
-            <g class="${cls}">
-                <g fill="url(#petalFill)">${petals(5)}</g>
-                <circle r="16" fill="#FFE7A8"/>
-            </g>
-        </g>`;
-
+function HeroShowcase(products) {
+    const picks = products.filter(p => p.featured && p.stock > 0 && p.image).slice(0, 3).sort((a, b) => b.price - a.price);
+    if (!picks.length) return '';
+    const [main] = picks;
+    const item = (p, pos) => `
+        <a class="hero-product hp-${pos}" href="#/product/${encodeURIComponent(p.id)}" aria-label="${escapeHtml(p.name)}">
+            <img src="${escapeHtml(p.image)}" alt="" width="800" height="800">
+        </a>`;
     return `
-        <svg viewBox="0 0 560 430" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-                <path id="petal" d="M0 0C26-20 30-60 0-86-30-60-26-20 0 0z"/>
-                <path id="leaf" d="M0 0C30-20 70-20 100 0 70 20 30 20 0 0z"/>
-                <linearGradient id="petalFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD3E2"/><stop offset="1" stop-color="#F06C9B"/></linearGradient>
-                <radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity="0.95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-                <linearGradient id="leafFill" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8FC3A3"/><stop offset="1" stop-color="#D5EBDD"/></linearGradient>
-                <linearGradient id="podium" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFD0E1"/><stop offset="0.5" stop-color="#FFF1F6"/><stop offset="1" stop-color="#F7B5CD"/></linearGradient>
-                <linearGradient id="roseGold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E9A57F"/><stop offset="0.45" stop-color="#FBD9C2"/><stop offset="1" stop-color="#D88C66"/></linearGradient>
-                <linearGradient id="silver" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B9B4BC"/><stop offset="0.5" stop-color="#F4F2F5"/><stop offset="1" stop-color="#A9A3AD"/></linearGradient>
-                <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBB9D1"/><stop offset="1" stop-color="#E0528A"/></linearGradient>
-                <linearGradient id="milk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFD9E7"/></linearGradient>
-                <linearGradient id="bullet" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F0578E"/><stop offset="1" stop-color="#A81E55"/></linearGradient>
-                <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-                <clipPath id="serumClip"><rect x="234" y="210" width="84" height="142" rx="22"/></clipPath>
-            </defs>
-
-            <circle cx="290" cy="225" r="205" fill="url(#glow)"/>
-            <circle class="hero-ring" cx="290" cy="225" r="178" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 10" opacity="0.8"/>
-
-            <!-- Lá mọc sau bộ sản phẩm -->
-            <g class="hero-leaves" fill="url(#leafFill)">
-                <use href="#leaf" transform="translate(300 330) rotate(-62) scale(1.75)"/>
-                <use href="#leaf" transform="translate(300 330) rotate(-118) scale(1.55)"/>
-                <use href="#leaf" transform="translate(300 330) rotate(-90) scale(1.25)"/>
-            </g>
-
-            <!-- Bục trưng bày -->
-            <ellipse cx="290" cy="388" rx="200" ry="26" fill="#F3A9C5"/>
-            <rect x="90" y="352" width="400" height="36" fill="url(#podium)"/>
-            <ellipse cx="290" cy="352" rx="200" ry="26" fill="#fff"/>
-
-            <!-- Chai sữa dưỡng có vòi nhấn -->
-            <g class="hero-item item-lotion">
-                <rect x="166" y="150" width="32" height="22" rx="4" fill="url(#roseGold)"/>
-                <rect x="178" y="124" width="8" height="28" fill="url(#roseGold)"/>
-                <rect x="160" y="108" width="44" height="18" rx="6" fill="url(#roseGold)"/>
-                <rect x="198" y="112" width="34" height="9" rx="3" fill="url(#roseGold)"/>
-                <rect x="148" y="170" width="68" height="182" rx="20" fill="url(#milk)" stroke="#F4C3D6" stroke-width="2"/>
-                <rect x="160" y="230" width="44" height="76" rx="6" fill="#fff" stroke="#F06C9B" stroke-width="1.5"/>
-                <text x="182" y="262" text-anchor="middle" font-family="'Be Vietnam Pro', sans-serif" font-size="11" font-weight="700" fill="#C92F6F">BODY</text>
-                <text x="182" y="278" text-anchor="middle" font-family="'Be Vietnam Pro', sans-serif" font-size="9" fill="#C92F6F">LOTION</text>
-            </g>
-
-            <!-- Lọ serum ống nhỏ giọt + vệt sáng lướt qua thân chai -->
-            <g class="hero-item item-serum">
-                <rect x="262" y="128" width="28" height="56" rx="14" fill="#FFF4F8" stroke="#EBB6CA" stroke-width="2"/>
-                <rect x="252" y="180" width="48" height="20" rx="5" fill="url(#silver)"/>
-                <rect x="258" y="198" width="36" height="14" fill="url(#silver)"/>
-                <rect x="234" y="210" width="84" height="142" rx="22" fill="url(#glass)" opacity="0.95"/>
-                <g clip-path="url(#serumClip)"><rect class="serum-shine" x="200" y="200" width="36" height="170" fill="url(#shine)" transform="skewX(-18)"/></g>
-                <rect x="252" y="262" width="56" height="48" rx="6" fill="#fff" opacity="0.92"/>
-                <text x="280" y="285" text-anchor="middle" font-family="'Be Vietnam Pro', sans-serif" font-size="12" font-weight="700" fill="#C92F6F">SERUM</text>
-                <text x="280" y="300" text-anchor="middle" font-family="'Be Vietnam Pro', sans-serif" font-size="8" fill="#7D5F6D">Vitamin C</text>
-            </g>
-
-            <!-- Hũ kem -->
-            <g class="hero-item item-cream">
-                <rect x="338" y="300" width="122" height="52" rx="12" fill="url(#milk)" stroke="#F4C3D6" stroke-width="2"/>
-                <rect x="338" y="316" width="122" height="18" fill="#C92F6F" opacity="0.88"/>
-                <text x="399" y="329" text-anchor="middle" font-family="'Be Vietnam Pro', sans-serif" font-size="10" letter-spacing="3" fill="#fff">CREAM</text>
-                <rect x="332" y="274" width="134" height="30" rx="10" fill="url(#roseGold)"/>
-            </g>
-
-            <!-- Thỏi son -->
-            <g class="hero-item item-lipstick">
-                <path d="M108 284V246l26-16v54z" fill="url(#bullet)"/>
-                <rect x="104" y="280" width="34" height="22" rx="2" fill="#F2C29E"/>
-                <rect x="98" y="300" width="46" height="54" rx="5" fill="url(#roseGold)"/>
-                <rect x="98" y="312" width="46" height="4" fill="#fff" opacity="0.5"/>
-            </g>
-
-            <!-- Tuýp kem chống nắng nằm phía trước -->
-            <g class="hero-item item-tube">
-                <g transform="rotate(-6 420 372)">
-                    <path d="M352 360h124a12 12 0 0 1 0 24H352l-10-4v-16z" fill="#fff" stroke="#F4C3D6" stroke-width="2"/>
-                    <rect x="476" y="362" width="26" height="20" rx="4" fill="#F06C9B"/>
-                    <text x="410" y="376" text-anchor="middle" font-family="'Be Vietnam Pro', sans-serif" font-size="9" font-weight="700" fill="#C92F6F">SPF 50+</text>
-                </g>
-            </g>
-
-            ${flower(470, 110, 0.5, 'flower-small')}
-            ${flower(72, 190, 0.42, 'flower-small flower-delay')}
-            ${flower(520, 300, 0.32, 'flower-small')}
-
-            <g fill="none" stroke="#fff" stroke-width="2.5" opacity="0.85">
-                <circle class="bubble" cx="110" cy="96" r="16"/>
-                <circle class="bubble bubble-delay" cx="400" cy="200" r="20"/>
-                <circle class="bubble" cx="60" cy="300" r="10"/>
-                <circle class="bubble bubble-delay" cx="360" cy="70" r="8"/>
-            </g>
-
-            <g fill="#fff">
-                ${sparkle(230, 90, 0.9)}
-                ${sparkle(440, 240, 0.7, 'sparkle-delay')}
-                ${sparkle(340, 130, 0.5)}
-                ${sparkle(60, 380, 0.6, 'sparkle-delay')}
-            </g>
-        </svg>
-    `;
+        <div class="hero-stage" aria-hidden="true">
+            <span class="stage-arch"></span>
+            <span class="podium podium-left"></span><span class="podium podium-right"></span><span class="podium podium-center"></span>
+        </div>
+        ${picks.map((p, i) => item(p, ['center', 'left', 'right'][i])).join('')}
+        <a class="hero-price-tag" href="#/product/${encodeURIComponent(main.id)}">
+            <span class="tag-brand">${escapeHtml(main.brand)}</span>
+            <span class="tag-name">${escapeHtml(main.name)}</span>
+            <span class="tag-price">${formatPrice(main.price)}${main.originalPrice > main.price ? ` <s>${formatPrice(main.originalPrice)}</s>` : ''}</span>
+        </a>`;
 }
 
 /**
@@ -981,11 +886,10 @@ export function HomePage(settings, brands = [], products = []) {
                         <a href="#/products?sort=discount" class="btn btn-lg btn-light">Xem khuyến mãi</a>
                     </div>
                 </div>
-                <div class="hero-visual" aria-hidden="true">
-                    <div class="hero-art">${HeroArt()}</div>
-                    <span class="hero-chip chip-1">💯 Chính hãng</span>
-                    <span class="hero-chip chip-2">🚚 ${escapeHtml(freeShip)}</span>
-                    <span class="hero-chip chip-3">✨ Ưu đãi mỗi ngày</span>
+                <div class="hero-visual">
+                    ${HeroShowcase(products)}
+                    <span class="hero-chip chip-1" aria-hidden="true">💯 Chính hãng</span>
+                    <span class="hero-chip chip-2" aria-hidden="true">🚚 ${escapeHtml(freeShip)}</span>
                 </div>
             </div>
             <svg class="hero-wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true">
