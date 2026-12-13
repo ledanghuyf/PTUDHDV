@@ -1,5 +1,5 @@
 /**
- * Khởi động server: npm start (hoặc bấm đúp "Cosmetics Store" trên Desktop)  →  http://localhost:3000
+ * Khởi động server: npm start  →  http://localhost:3000
  * Cấu hình trong file .env (sao chép từ .env.example); thiếu file thì dùng mặc định của XAMPP (root, không mật khẩu).
  * MySQL chưa bật thì server vẫn chạy và tự thử kết nối lại; lần đầu tự tạo CSDL, bảng và dữ liệu mẫu.
  */

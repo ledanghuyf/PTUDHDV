@@ -31,19 +31,7 @@ mà gọi các dịch vụ qua API:
 - **XAMPP** (có MySQL/MariaDB) — tải tại https://www.apachefriends.org
 - Trình duyệt Chrome / Edge / Firefox bản mới
 
-### Cách 1 — Không cần terminal (Windows, bấm đúp)
-1. **Lần đầu trên mỗi máy:** bấm đúp file `setup\windows\tao-bieu-tuong.vbs` → Desktop có 2 biểu tượng
-   **Cosmetics Store** (mở web) và **Tắt Cosmetics Store** (tắt web).
-2. **Mỗi lần dùng:** mở **XAMPP Control Panel** → **Start** ở dòng **MySQL** → bấm đúp **Cosmetics Store** trên Desktop.
-   Server chạy ẩn (không hiện cửa sổ lệnh), trình duyệt tự mở http://localhost:3000.
-3. Dùng xong: bấm đúp **Tắt Cosmetics Store** (hoặc cứ để đó, tắt máy là tự tắt).
-
-Lần đầu bấm, server tự cài thư viện (`npm install`, khoảng 1 phút) và tự tạo CSDL `mypham` + dữ liệu mẫu.
-Mở web khi chưa Start MySQL thì trang báo "Chưa kết nối được CSDL MySQL"; Start MySQL rồi tải lại trang là được
-(server tự kết nối lại, không cần mở lại). Lỗi khi khởi động ghi trong file `server.log` ở thư mục dự án.
-Các file này nằm trong `setup/windows/`: `mo-web.vbs`, `tat-web.vbs`, `tao-bieu-tuong.vbs`.
-
-### Cách 2 — Chạy bằng cửa sổ lệnh
+### Chạy bằng Node.js
 1. Mở **XAMPP Control Panel** → bấm **Start** ở dòng **MySQL** (để chạy suốt lúc dùng web).
 2. Mở cửa sổ lệnh tại thư mục dự án:
 ```bash
@@ -100,7 +88,6 @@ Kiểm tra API cần MySQL đang chạy; MySQL tắt thì nhóm này được b�
 | Hiện tượng | Cách xử lý |
 |------------|------------|
 | Trang báo "Chưa kết nối được CSDL MySQL" | Mở XAMPP Control Panel → **Start** ở dòng MySQL, rồi tải lại trang (server tự kết nối lại) |
-| Bấm đúp "Cosmetics Store" báo "Không khởi động được website" | Chưa cài Node.js, hoặc cổng 3000 đang bị chương trình khác dùng; xem lỗi trong `server.log` |
 | Trang báo "Không kết nối được máy chủ" | Chưa chạy `npm start`, hoặc đang mở bằng `file:///` |
 | `npm start` báo cổng 3000 đang bị dùng | Tắt chương trình khác đang dùng cổng 3000 (VD: server cũ còn chạy) hoặc đổi `PORT` trong `.env` |
 | Đăng nhập xong bị báo "Phiên đăng nhập đã hết hạn" | Token hết hạn (7 ngày) hoặc server đổi `JWT_SECRET`: đăng nhập lại |
@@ -289,7 +276,6 @@ PTUDHDV/
 │       ├── config.js            # Cấu hình chung
 │       └── config.local.example.js   # Mẫu thông tin riêng (ngân hàng, email) → chép thành config.local.js
 ├── setup/email-script/          # Script Google Apps Script (gửi email + chatbot Gemini) và hướng dẫn triển khai
-├── setup/windows/               # Bấm đúp để chạy không cần terminal: mo-web.vbs, tat-web.vbs, tao-bieu-tuong.vbs, icon
 ├── tests/                       # Kiểm tra tự động (npm test)
 ├── .env.example                 # Mẫu cấu hình server (MySQL, JWT_SECRET, GOOGLE_CLIENT_ID) → chép thành .env
 ├── package.json                 # Lệnh npm start / npm run db:init / npm test
@@ -345,7 +331,7 @@ gọi mỗi phút/ngày; script tự giới hạn 10 câu hỏi/phút và báo "
 3. **Credentials → Create credentials → OAuth client ID** → loại **Web application** →
    **Authorized JavaScript origins** thêm `http://localhost:3000` (và `http://localhost` theo hướng dẫn của Google) → Create.
 4. Copy **Client ID** dạng `1234-abc.apps.googleusercontent.com`, dán vào `GOOGLE_CLIENT_ID=` trong file `.env`,
-   rồi khởi động lại server (Tắt rồi mở lại biểu tượng Cosmetics Store, hoặc `npm start`). Server dùng Client ID này
+   rồi khởi động lại server (Ctrl + C rồi `npm start`). Server dùng Client ID này
    để xác minh token Google và gửi cho trình duyệt.
 5. **Audience → Utilisateurs tests / Test users → Add users**: thêm email Google của những người được đăng nhập
    (tối đa 100). Ứng dụng ở chế độ **Thử nghiệm (Testing)** nên email ngoài danh sách bị Google chặn.
