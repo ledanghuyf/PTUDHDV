@@ -873,7 +873,6 @@ function PromoTiles(products) {
  */
 export function HomePage(settings, brands = [], products = []) {
     const words = (settings.heroRotating || []).filter(Boolean);
-    const freeShip = settings.freeShipThreshold ? `Freeship từ ${Math.round(settings.freeShipThreshold / 1000)}K` : 'Giao hàng toàn quốc';
     // Dải thương hiệu nhân đôi để chạy vòng liền mạch
     const marquee = brands.map(b => `<a href="#/products?brand=${encodeURIComponent(b)}">${escapeHtml(b)}</a>`).join('<span aria-hidden="true">✦</span>');
 
@@ -896,7 +895,6 @@ export function HomePage(settings, brands = [], products = []) {
                 <div class="hero-visual">
                     ${HeroShowcase(products, settings.heroProducts)}
                     <span class="hero-chip chip-1" aria-hidden="true">💯 Chính hãng</span>
-                    <span class="hero-chip chip-2" aria-hidden="true">🚚 ${escapeHtml(freeShip)}</span>
                 </div>
             </div>
             <svg class="hero-wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true">
