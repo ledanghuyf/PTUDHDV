@@ -100,7 +100,8 @@ Kiểm tra API cần MySQL đang chạy; MySQL tắt thì nhóm này được b�
 Ứng dụng web bán mỹ phẩm dạng SPA (Single Page Application - không reload trang).
 
 ### Phía khách hàng
-- Trang chủ: banner động (chữ đổi luân phiên, bộ mỹ phẩm bay nhẹ, vệt sáng, lấp lánh) → dải cam kết dịch vụ
+- Trang chủ: banner trưng bày 5 sản phẩm thật trên sân khấu (vòm tia sáng, bục, sàn bóng phản chiếu, huy hiệu % giảm,
+  tem "Giảm đến x%", rê chuột hiện hãng + giá; Quản lý chọn món ở Nội dung trang), chữ đổi luân phiên → dải cam kết dịch vụ
   → 3 ô khuyến mãi theo nhóm → **Deal hot** → dải thương hiệu chạy ngang → **Gợi ý cho bạn**
   (sản phẩm Quản lý gắn "Nổi bật" lên trước)
 - Header 2 tầng: logo, ô tìm kiếm, tài khoản, tra cứu đơn, yêu thích, giỏ hàng + thanh danh mục; thanh thông báo khuyến mãi
@@ -135,7 +136,8 @@ Kiểm tra API cần MySQL đang chạy; MySQL tắt thì nhóm này được b�
 - **Sản phẩm**: thêm / sửa (tên, thương hiệu, danh mục, giá bán, giá gốc, tồn kho, ảnh, mô tả, nhãn Nổi bật) / xóa;
   tìm kiếm, lọc danh mục, lọc **sắp hết / hết hàng**
 - **Mã giảm giá**: tạo mã (%, tiền, freeship; đơn tối thiểu; giảm tối đa; hạn dùng), bật/tắt, xóa
-- **Nội dung trang**: thanh thông báo, chữ trên banner, các cụm từ đổi luân phiên, phí ship, ngưỡng freeship,
+- **Nội dung trang**: thanh thông báo, chữ trên banner, các cụm từ đổi luân phiên, **sản phẩm trưng bày trên banner**
+  (mã sản phẩm, món đầu đứng giữa), phí ship, ngưỡng freeship,
   hotline, email liên hệ — lưu là khách thấy ngay
 
 - **Tài khoản**: danh sách khách hàng & quản lý, số đơn của từng người; **cấp / gỡ quyền quản lý**
@@ -222,7 +224,7 @@ Lỗi trả về dạng `{ "error": "thông báo tiếng Việt" }` với mã HT
 hết hạn), 403 (không đủ quyền), 404 (không tìm thấy), 409 (trùng / hết hàng / giá đã đổi).
 
 **Hiệu ứng banner:** nếu Windows tắt *Cài đặt → Trợ năng → Hiệu ứng hình ảnh → Hiệu ứng hoạt ảnh*, trình duyệt báo
-"giảm chuyển động" và web chỉ giữ hiệu ứng nhẹ (đổi chữ, lấp lánh, vệt sáng). Bật lại để thấy đầy đủ.
+"giảm chuyển động" và web chỉ giữ hiệu ứng nhẹ (đổi chữ, mảng màu nền). Bật lại để thấy đầy đủ.
 
 ## Nguồn dữ liệu
 100 sản phẩm thuộc 9 danh mục (serum, kem dưỡng, sữa rửa mặt, chống nắng, mặt nạ, toner, tẩy trang, son môi, trang điểm)
@@ -273,6 +275,7 @@ PTUDHDV/
 │       ├── cart.js              # Giỏ hàng (localStorage)
 │       ├── wishlist.js          # Yêu thích (localStorage)
 │       ├── pricing.js           # Tính tiền: mã giảm giá, phí ship
+│       ├── hero.js              # Banner: chọn sản phẩm trưng bày, cắt khoảng trắng ảnh để đứng đúng bục
 │       ├── config.js            # Cấu hình chung
 │       └── config.local.example.js   # Mẫu thông tin riêng (ngân hàng, email) → chép thành config.local.js
 ├── setup/email-script/          # Script Google Apps Script (gửi email + chatbot Gemini) và hướng dẫn triển khai
