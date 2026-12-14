@@ -19,8 +19,7 @@ export const orderCodeOf = order => order.code || order.id;
 // Quy trình duyệt đơn: Chờ duyệt → (Admin duyệt, trừ kho) Đang giao hàng → Đã giao; hoặc Đã hủy
 export const ORDER_STATUS = { PENDING: 'Chờ duyệt', SHIPPING: 'Đang giao hàng', DONE: 'Đã giao', CANCELLED: 'Đã hủy' };
 // Các trạng thái chờ khác vẫn được xem là đơn chờ duyệt
-const LEGACY_PENDING = ['Chờ xác nhận', 'Chờ chuyển khoản'];
-export const isPendingOrder = order => order.status === ORDER_STATUS.PENDING || LEGACY_PENDING.includes(order.status);
+export const isPendingOrder = order => order.status === ORDER_STATUS.PENDING; // server đã quy đơn cũ về Chờ duyệt
 
 // Địa chỉ cụ thể: 3–120 ký tự, có chữ hoặc số (ở nông thôn có thể không có số nhà, tên đường).
 // Dùng chung cho thuộc tính pattern (cờ v) và kiểm tra JS (cờ u)
@@ -137,8 +136,7 @@ export function ProductCard(product) {
             <div class="product-info">
                 <div class="product-brand">${escapeHtml(product.brand)}</div>
                 <h3 class="product-name"><a href="${link}">${escapeHtml(product.name)}</a></h3>
-                <div class="product-rating">${RatingSummary(product.avgRating || 0, product.reviewCount || 0)}</div>
-                <p class="product-description-short">${escapeHtml(product.description_short)}</p>
+                <div class="product-rating">${product.reviewCount ? `${Stars(product.avgRating)}<span class="rating-value">${product.avgRating.toFixed(1)}</span>` : ''}${product.soldCount > 0 ? `<span class="sold-count">Đã bán ${product.soldCount}</span>` : ''}</div>
                 <div class="product-price">${PriceTag(product)}</div>
                 <button class="btn add-to-cart-btn" data-id="${escapeHtml(product.id)}" ${soldOut ? 'disabled' : ''}>
                     ${soldOut ? 'Tạm hết hàng' : 'Thêm vào giỏ'}
@@ -510,7 +508,7 @@ export function CartPage(cartItems, totals, itemCount, settings) {
  */
 export function CheckoutSummary(cartItems, totals, coupon, settings) {
     return `
-        <h3>Đơn hàng (${cartItems.length} sản phẩm)</h3>
+        <h3>Đơn hàng (${cartItems.reduce((n, item) => n + item.quantity, 0)} sản phẩm)</h3>
         <div class="order-items">${cartItems.map(OrderLine).join('')}</div>
         <div class="coupon-box">
             ${coupon
@@ -894,7 +892,6 @@ export function HomePage(settings, brands = [], products = []) {
                 </div>
                 <div class="hero-visual">
                     ${HeroShowcase(products, settings.heroProducts)}
-                    <span class="hero-chip chip-1" aria-hidden="true">💯 Chính hãng</span>
                 </div>
             </div>
             <svg class="hero-wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true">
@@ -1034,11 +1031,7 @@ export function AccountPage(user, orders, isManagerUser) {
                 <div class="account-avatar" aria-hidden="true">${escapeHtml(String(user.name || '?').trim().split(/\s+/).pop().charAt(0).toUpperCase())}</div>
                 <h1 class="account-name">${escapeHtml(user.name)}</h1>
                 <p class="account-role">${isManagerUser ? 'Quản lý cửa hàng' : 'Thành viên'}</p>
-                <dl class="account-info">
-                    ${user.email ? `<dt>Email</dt><dd>${escapeHtml(user.email)}</dd>` : ''}
-                    ${user.phone ? `<dt>Điện thoại</dt><dd>${escapeHtml(user.phone)}</dd>` : ''}
-                    ${user.username ? `<dt>Tên tài khoản</dt><dd>${escapeHtml(user.username)}</dd>` : ''}
-                </dl>
+                ${user.username ? `<dl class="account-info"><dt>Tên tài khoản</dt><dd>${escapeHtml(user.username)}</dd></dl>` : ''}
                 ${isManagerUser ? '<a href="#/admin" class="btn btn-block">Vào trang quản lý</a>' : ''}
                 <button type="button" class="btn btn-secondary btn-block" id="logout-btn">Đăng xuất</button>
             </aside>

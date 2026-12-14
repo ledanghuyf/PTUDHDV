@@ -27,10 +27,14 @@ const MANAGER_FIELDS = ['paymentStatus', 'emailSent'];
 /** Dòng orders + order_items → đơn hàng đúng định dạng web dùng ({ customerInfo, items, ... }) */
 function toOrder(row, itemRows) {
     const { customerName, customerPhone, customerEmail, address, addressDetail, note, ...rest } = fromRow('orders', row);
+    const items = itemRows.map(i => ({ id: i.productId === null ? null : String(i.productId), name: i.name, price: i.price, quantity: i.quantity }));
     return {
         ...rest,
+        // Đơn cũ ("Chờ xác nhận"/"Chờ chuyển khoản", không lưu tạm tính): trả về như đơn mới để giao diện chỉ có một trạng thái chờ
+        status: PENDING_STATUSES.includes(rest.status) ? ORDER_STATUS.PENDING : rest.status,
+        subtotal: rest.subtotal || items.reduce((sum, i) => sum + i.price * i.quantity, 0),
         customerInfo: { name: customerName, phone: customerPhone, email: customerEmail || '', address, addressDetail: addressDetail ?? null, note: note || '' },
-        items: itemRows.map(i => ({ id: i.productId === null ? null : String(i.productId), name: i.name, price: i.price, quantity: i.quantity })),
+        items,
     };
 }
 

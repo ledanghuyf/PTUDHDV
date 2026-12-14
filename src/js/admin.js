@@ -522,8 +522,9 @@ export function createAdmin(ctx) {
                 </div>
                 <div class="form-group"><label for="sf-heroRotating">Cụm từ đổi luân phiên sau chữ "cho" (mỗi dòng một cụm)</label>
                     <textarea id="sf-heroRotating" name="heroRotating" rows="4">${esc((s.heroRotating || []).join('\n'))}</textarea></div>
-                <div class="form-group"><label for="sf-heroProducts">Sản phẩm trưng bày trên banner: mã sản phẩm (số #… ở mục Sản phẩm), cách nhau dấu phẩy, tối đa 5, món đầu đứng giữa. Để trống = tự chọn món Nổi bật rồi món giảm nhiều</label>
-                    <input id="sf-heroProducts" name="heroProducts" value="${esc((s.heroProducts || []).join(', '))}" placeholder="VD: 42, 38, 46, 79, 83" maxlength="100"></div>
+                <div class="form-group"><label for="sf-heroProducts">Sản phẩm trên banner (mã sản phẩm)</label>
+                    <input id="sf-heroProducts" name="heroProducts" value="${esc((s.heroProducts || []).join(', '))}" placeholder="VD: 42, 38, 46, 79, 83" maxlength="100" aria-describedby="sf-heroProducts-hint">
+                    <small id="sf-heroProducts-hint">Mã là số #… ở mục Sản phẩm, cách nhau dấu phẩy, tối đa 5; món đầu đứng giữa. Để trống: tự chọn món Nổi bật rồi món giảm nhiều.</small></div>
                 <div class="form-group"><label for="sf-heroSubtitle">Mô tả dưới tiêu đề</label>
                     <textarea id="sf-heroSubtitle" name="heroSubtitle" rows="3" maxlength="300">${esc(s.heroSubtitle)}</textarea></div>
 

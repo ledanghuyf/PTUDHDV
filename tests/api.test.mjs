@@ -315,6 +315,16 @@ it('tài khoản: tự sửa thông tin, chặn trùng; đổi mật khẩu cầ
     assert.ok(await login('mai.g@gmail.com', 'gmai1234'));
 });
 
+it('đơn cũ: trạng thái "Chờ chuyển khoản" trả về là Chờ duyệt, tạm tính tính lại từ món; vẫn duyệt được', async () => {
+    const manager = await login('admin', 'quanly123');
+    const order = (await call('POST', '/orders', orderBody({ code: 'OLDSTAT1' }))).body;
+    await db.query("UPDATE orders SET status = 'Chờ chuyển khoản', subtotal = 0, stockApplied = NULL WHERE id = ?", [order.id]);
+    const old = (await call('GET', `/orders/${order.id}`, undefined, manager)).body;
+    assert.equal(old.status, 'Chờ duyệt');
+    assert.equal(old.subtotal, order.subtotal);
+    assert.equal((await call('POST', `/orders/${order.id}/approve`, undefined, manager)).body.status, 'Đang giao hàng');
+});
+
 it('khách tự hủy đơn của mình khi còn chờ duyệt; không hủy đơn người khác / đơn đã duyệt', async () => {
     const lan = await login('lan@gmail.com', 'hoa12345');
     const mai = await login('0944444444', 'moi12345');
