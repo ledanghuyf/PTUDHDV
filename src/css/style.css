@@ -555,7 +555,7 @@ header {
 .out-of-stock { color: var(--error); background: #FBEDED !important; }
 .sold-count { color: var(--muted); }
 
-.purchase-row { display: flex; gap: 12px; margin-bottom: 26px; }
+.purchase-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 26px; }
 
 .quantity-selector {
     display: flex;
@@ -589,7 +589,7 @@ header {
 .quantity-selector input::-webkit-inner-spin-button,
 .quantity-selector input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
-.btn-add-to-cart, .btn-buy-now { flex: 1; padding: 14px 22px; font-size: 1rem; }
+.btn-add-to-cart, .btn-buy-now { flex: 1 1 150px; padding: 14px 22px; font-size: 1rem; white-space: nowrap; }
 
 .product-perks {
     display: grid;
@@ -669,6 +669,9 @@ header {
 .required { color: var(--error); }
 
 .related-products { margin-top: 64px; }
+/* Gợi ý dưới giỏ trống: 5 món giảm nhiều nhất */
+.cart-suggest { margin-top: 48px; }
+@media (min-width: 769px) { .cart-suggest .products-grid { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }
 @media (min-width: 769px) { .related-products .products-grid { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); } } /* 4 món giãn đủ hàng, không chừa cột trống */
 
 /* ===== 12. CART ===== */
@@ -1503,6 +1506,7 @@ footer a:hover { color: var(--white); }
 
 .optional { font-weight: 400; color: var(--muted); font-size: 0.82em; }
 .field-error { display: block; margin-top: 5px; font-size: 0.8rem; color: var(--error); }
+.form-alert { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid #F5C2CF; background: #FDEEF2; color: var(--error); font-size: 0.88rem; font-weight: 500; }
 .form-group .is-invalid { border-color: var(--error) !important; }
 .submit-hint { margin-top: 10px; font-size: 0.84rem; text-align: right; color: var(--rose-dark); }
 .submit-hint:empty { display: none; }
@@ -1597,6 +1601,7 @@ footer a:hover { color: var(--white); }
 .admin-dialog {
     width: min(760px, calc(100vw - 32px));
     max-height: calc(100vh - 48px);
+    margin: auto; /* reset chung đặt margin 0 làm hộp thoại dính góc trái, không nằm giữa màn hình */
     padding: 24px 26px;
     border: none;
     border-radius: var(--radius-lg);
@@ -1984,9 +1989,18 @@ body.is-admin .announcement-bar { display: none; }
     .filter-panel { top: auto; }
 }
 
-/* Điện thoại: ẩn cột "Sản phẩm" ở bảng Đơn hàng của tôi để thấy ngay cột Trạng thái */
+/* Điện thoại: mỗi đơn trong "Đơn hàng của tôi" thành một thẻ (bảng 5 cột bị cắt mất cột Trạng thái và nút Hủy đơn) */
 @media (max-width: 600px) {
-    .account-orders .admin-table th:nth-child(3), .account-orders .admin-table td:nth-child(3) { display: none; }
+    .account-orders .admin-table thead { display: none; }
+    .account-orders .admin-table, .account-orders .admin-table tbody { display: block; min-width: 0; }
+    .account-orders .admin-table tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+    .account-orders .admin-table tr:last-child { border-bottom: none; }
+    .account-orders .admin-table td { display: block; padding: 0; border: none; }
+    .account-orders .admin-table td:nth-child(1) { grid-area: 1 / 1; }
+    .account-orders .admin-table td:nth-child(4) { grid-area: 1 / 2; text-align: right; }
+    .account-orders .admin-table td:nth-child(2) { grid-area: 2 / 1; font-size: 0.85rem; color: var(--muted); }
+    .account-orders .admin-table td:nth-child(3) { grid-area: 3 / 1; font-size: 0.85rem; color: var(--muted); }
+    .account-orders .admin-table td:nth-child(5) { grid-area: 2 / 2 / 4 / 3; text-align: right; }
 }
 
 /* =====================================================================

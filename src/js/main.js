@@ -107,6 +107,20 @@ function showFieldError(el, force = false) {
     el.classList.toggle('is-invalid', Boolean(text));
 }
 
+/**
+ * Lỗi của cả form (sai mật khẩu, trùng email...) hiện ngay trên nút gửi; thông báo nổi ở góc màn hình dễ bị bỏ lỡ.
+ * Gọi không kèm message để xóa lỗi cũ.
+ */
+function formAlert(form, message = '') {
+    let box = form.querySelector('.form-alert');
+    if (!box && message) {
+        box = Object.assign(document.createElement('p'), { className: 'form-alert' });
+        box.setAttribute('role', 'alert');
+        form.querySelector('[type="submit"]').before(box);
+    }
+    if (box) { box.textContent = message; box.hidden = !message; }
+}
+
 function setTitle(title) {
     document.title = title ? `${title} | ${SHOP.name}` : `${SHOP.name} – Mỹ phẩm chính hãng`;
 }
@@ -203,7 +217,8 @@ async function router() {
     clearInterval(pageTimer);
     admin.stop(); // rời trang quản lý thì dừng tự cập nhật
 
-    window.scrollTo(0, 0);
+    // Nhảy thẳng lên đầu: cuộn mượt (CSS scroll-behavior) bị scrollIntoView của thanh danh mục cắt ngang, trang mới mở ở giữa chừng
+    window.scrollTo({ top: 0, behavior: 'instant' });
     updateActiveNav(hash);
     document.body.classList.toggle('is-admin', hash.startsWith('#/admin'));
     showLoading();
@@ -422,7 +437,11 @@ const sortNewestFirst = reviews => [...reviews].sort((a, b) => new Date(b.timest
 function attachQuantityStepper(product) {
     const input = document.getElementById('quantity-input');
     if (!input) return;
-    const clamp = () => { input.value = Math.min(product.stock, Math.max(1, parseInt(input.value) || 1)); };
+    const clamp = () => {
+        const wanted = parseInt(input.value) || 1;
+        if (wanted > product.stock) toast(`Trong kho chỉ còn ${product.stock} sản phẩm, đã chỉnh số lượng về ${product.stock}.`, 'info');
+        input.value = Math.min(product.stock, Math.max(1, wanted));
+    };
     document.querySelectorAll('.qty-step').forEach(btn => {
         btn.addEventListener('click', () => {
             input.value = (parseInt(input.value) || 1) + Number(btn.dataset.step);
@@ -505,7 +524,12 @@ function attachReviewFormListener(productId) {
 
 // ===================== Giỏ hàng =====================
 
+let cartSuggestions = []; // giỏ trống: vài món đang giảm nhiều nhất để khách mua tiếp
+
 async function cartView() {
+    const { products } = await loadCatalog();
+    cartSuggestions = products.filter(p => p.stock > 0 && ui.discountPercent(p) > 0)
+        .sort((a, b) => ui.discountPercent(b) - ui.discountPercent(a)).slice(0, 5);
     return renderCart;
 }
 
@@ -514,7 +538,8 @@ function renderCart() {
     const cartItems = cart.getCart();
 
     if (cartItems.length === 0) {
-        app.innerHTML = `<div class="container"><h1 class="page-title">Giỏ hàng</h1>${ui.EmptyCart()}</div>`;
+        app.innerHTML = `<div class="container"><h1 class="page-title">Giỏ hàng của bạn</h1>${ui.EmptyCart()}
+            ${cartSuggestions.length ? `<section class="cart-suggest"><h2 class="section-title">Có thể bạn sẽ thích</h2><div class="products-grid">${cartSuggestions.map(ui.ProductCard).join('')}</div></section>` : ''}</div>`;
         return;
     }
 
@@ -1074,14 +1099,16 @@ function bindLoginForm() {
         e.preventDefault();
         const btn = form.querySelector('button[type="submit"]');
         btn.disabled = true;
+        formAlert(form);
         try {
             // Server kiểm tra mật khẩu và cấp token
             const session = await api.login(form.identifier.value, form.password.value);
             toast(`Xin chào ${session.user.name}! 💕`);
             afterLogin(session);
         } catch (error) {
-            toast(error.message, 'error');
+            formAlert(form, error.message);
             form.password.value = '';
+            form.password.focus();
         } finally {
             btn.disabled = false;
         }
@@ -1102,7 +1129,8 @@ function bindRegisterForm() {
         const error = !data.name ? 'Vui lòng nhập họ và tên.'
             : auth.passwordError(password)
             || (password !== form.confirm.value ? 'Mật khẩu nhập lại chưa khớp.' : '');
-        if (error) return toast(error, 'error');
+        formAlert(form, error);
+        if (error) return;
 
         const btn = form.querySelector('button[type="submit"]');
         btn.disabled = true;
@@ -1112,7 +1140,7 @@ function bindRegisterForm() {
             toast('Tạo tài khoản thành công! 🎉');
             afterLogin(session);
         } catch (error) {
-            toast(error.message, 'error');
+            formAlert(form, error.message);
         } finally {
             btn.disabled = false;
         }
@@ -1150,7 +1178,8 @@ async function accountView() {
             e.preventDefault();
             const { currentPassword, newPassword, confirm } = Object.fromEntries(new FormData(e.target));
             const error = auth.passwordError(newPassword) || (newPassword !== confirm ? 'Mật khẩu nhập lại không khớp.' : '');
-            if (error) return toast(error, 'error');
+            formAlert(e.target, error);
+            if (error) return;
             saveAccount(e.target, { currentPassword, newPassword }, 'Đã cập nhật mật khẩu');
         });
         app.querySelectorAll('[data-cancel-order]').forEach(button => button.addEventListener('click', async () => {
@@ -1171,13 +1200,14 @@ async function accountView() {
 async function saveAccount(form, data, message) {
     const button = form.querySelector('[type="submit"]');
     button.disabled = true;
+    formAlert(form);
     try {
         auth.setSession(await api.updateMe(data));
         updateAccountLink();
         toast(message);
         router();
     } catch (error) {
-        toast(error.message, 'error');
+        formAlert(form, error.message);
         button.disabled = false;
     }
 }
@@ -1255,6 +1285,7 @@ app.addEventListener('click', async (e) => {
         button.textContent = 'Đã thêm ✓';
         setTimeout(() => { button.textContent = 'Thêm vào giỏ'; }, 1400);
         toast('Đã thêm vào giỏ hàng 🛍️');
+        if (window.location.hash === '#/cart') renderCart(); // thêm từ gợi ý ở giỏ trống → hiện giỏ ngay
     } catch (error) {
         toast('Không thể thêm sản phẩm vào giỏ hàng!', 'error');
     } finally {
