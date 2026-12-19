@@ -196,7 +196,7 @@ export function ProductListing(selected = {}, brands = [], counts = {}) {
                         <label class="filter-title" for="brand-filter">Thương hiệu</label>
                         <select id="brand-filter">
                             <option value="">Tất cả thương hiệu</option>
-                            ${brands.map(b => `<option value="${escapeHtml(b)}" ${b === selected.brand ? 'selected' : ''}>${escapeHtml(b)}</option>`).join('')}
+                            ${brands.map(b => `<option value="${escapeHtml(b)}" ${b.toLocaleLowerCase('vi') === selected.brand.toLocaleLowerCase('vi') ? 'selected' : ''}>${escapeHtml(b)}</option>`).join('')}
                         </select>
                     </div>
                     <fieldset class="filter-group">

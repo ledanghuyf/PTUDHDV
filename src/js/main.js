@@ -147,6 +147,7 @@ function applySettings(next) {
     bar.textContent = settings.announcement;
     bar.hidden = !settings.announcement;
     document.getElementById('footer-hotline').textContent = settings.hotline;
+    document.getElementById('footer-year').textContent = new Date().getFullYear();
     const email = document.getElementById('footer-email');
     email.textContent = settings.contactEmail;
     email.href = `mailto:${settings.contactEmail}`;
@@ -174,7 +175,10 @@ async function loadCatalog() {
     return { products: enriched, reviews };
 }
 
-const brandsOf = products => [...new Set(products.map(p => p.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
+// Gộp tên hãng không phân biệt hoa thường ("CeraVe" và "CERAVE" là một), giữ cách viết gặp đầu tiên
+const brandKey = b => String(b || '').trim().toLocaleLowerCase('vi');
+const brandsOf = products => [...new Map(products.filter(p => p.brand).map(p => [brandKey(p.brand), p.brand.trim()]).reverse()).values()]
+    .sort((a, b) => a.localeCompare(b, 'vi', { sensitivity: 'base' }));
 const hashParams = () => new URLSearchParams(window.location.hash.split('?')[1] || '');
 
 // ===================== Router =====================
@@ -343,7 +347,7 @@ function initProductListing(products) {
         filtered = products.filter(p =>
             `${p.name} ${p.brand}`.toLowerCase().includes(term) &&
             (!category || p.category === category) &&
-            (!brand || p.brand === brand) &&
+            (!brand || brandKey(p.brand) === brandKey(brand)) &&
             p.price >= minPrice && p.price <= maxPrice &&
             (!saleOnly || ui.discountPercent(p) > 0) &&
             (!inStockOnly || p.stock > 0)

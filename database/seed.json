@@ -504,7 +504,7 @@
     {
       "id": "34",
       "name": "Kem Chống Nắng Skin1004 Madagascar Centella Poremizing Velvet Finish Sunscreen SPF50+ PA++++ 50ml",
-      "brand": "Skin1004",
+      "brand": "SKIN1004",
       "price": 419000,
       "image": "assets/images/product-34.jpg",
       "description_short": "Kem Chống Nắng Skin1004 Madagascar Centella Poremizing Velvet Finish Sunscreen SPF50+ PA++++ là dòng kem chống nắng đến từ thương hiệu mỹ phẩm Skin1004 . Là dòng kem chống nắng vật lý lai hóa học đa năng tích hợp khả năng…",
@@ -521,7 +521,7 @@
     {
       "id": "35",
       "name": "Kem Chống Nắng Acnes Hỗ Trợ Giảm Mụn Blemish Control Sunscreen 50g",
-      "brand": "ACNES",
+      "brand": "Acnes",
       "price": 150000,
       "image": "assets/images/product-35.jpg",
       "description_short": "Kem Chống Nắng Hỗ Trợ Giảm Mụn Acnes Blemish Control Sunscreen là dòng kem chống nắng mới đến từ thương hiệu mỹ phẩm Acnes . Có chỉ số chống nắng SPF50+ PA++++ với màng lọc tia cực tím và phản xạ đa chiều giúp bảo vệ da. Cùng…",
@@ -572,7 +572,7 @@
     {
       "id": "38",
       "name": "Kem Dưỡng Caryophy Cấp Ẩm, Cải Thiện Làn Da Cho Da Nhạy Cảm Skin Repair Cream 50ml",
-      "brand": "CARYOPHY",
+      "brand": "Caryophy",
       "price": 355000,
       "image": "assets/images/product-38.jpg",
       "description_short": "Kem Dưỡng Cấp Ẩm, Cải Thiện Làn Da Cho Da Nhạy Cảm Caryophy Skin Repair Cream là kem dưỡng dạng gel, với thành phần chính là Guaiazulene có nguồn gốc từ hoa cúc, cùng với chiết xuất từ rau sau, rau má, cây phỉ giúp hỗ trợ cải…",
@@ -623,7 +623,7 @@
     {
       "id": "41",
       "name": "Kem Dưỡng Olay Hỗ Trợ Dưỡng Sáng Da, Làm Mờ Vết Thâm, Đốm Nâu Luminous Niacinamide + Vitamin C Moisturiser 50g",
-      "brand": "OLAY",
+      "brand": "Olay",
       "price": 336000,
       "image": "assets/images/product-41.jpg",
       "description_short": "Tên sản phẩm: Kem Dưỡng Olay Hỗ Trợ Dưỡng Sáng Da, Làm Mờ Vết Thâm, Đốm Nâu Luminous Niacinamide + Vitamin C Moisturiser",
@@ -640,7 +640,7 @@
     {
       "id": "42",
       "name": "Kem Dưỡng Vichy Collagen Cải Thiện Lão Hóa Da Liftactiv Collagen Specialist",
-      "brand": "VICHY",
+      "brand": "Vichy",
       "price": 1170000,
       "image": "assets/images/product-42.jpg",
       "description_short": "Kem Dưỡng Collagen Cải Thiện Lão Hóa Da Vichy Liftactiv Collagen Specialist là kem dưỡng thuộc thương hiệu dược mỹ phẩm Vichy bổ sung lượng collgen mà làn da đang thiếu hụt giúp cải thiện độ đàn hồi, nếp nhăn và làn da mất…",
@@ -674,7 +674,7 @@
     {
       "id": "44",
       "name": "Kem Dưỡng Hỗ Trợ Giảm Mụn Chuyên Sâu Acnes Lab Acne Repair Cream 20g",
-      "brand": "ACNES",
+      "brand": "Acnes",
       "price": 161000,
       "image": "assets/images/product-44.jpg",
       "description_short": "Kem Dưỡng Hỗ Trợ Giảm Mụn Chuyên Sâu Acnes Lab Acne Repair Cream là kem dưỡng thuộc thương hiệu Acnes . Sản phẩm với dẫn xuất Azelacic Acid thấm sâu vào tầng biểu bì giúp hỗ trợ giảm nhờn và làm dịu vùng da mụn. Đồng thời,…",
@@ -708,7 +708,7 @@
     {
       "id": "46",
       "name": "Mặt Nạ Ngủ Cho Môi Laneige Lip Sleeping Mask",
-      "brand": "LANEIGE",
+      "brand": "Laneige",
       "price": 418000,
       "image": "assets/images/product-46.jpg",
       "description_short": "Mặt Nạ Ngủ Cho Môi Laneige Lip Sleeping Mask là mặt nạ ngủ môi chứa các thành phần giàu dinh dưỡng giúp lấy đi các tế bào chết và dưỡng ẩm trên môi vào ban đêm mang đến đôi môi mềm mại và mịn màng hơn vào sáng hôm sau kết hợp…",
@@ -742,7 +742,7 @@
     {
       "id": "48",
       "name": "Mặt Nạ Phôi Dừa Emmié by Happyskin Hỗ Trợ Phục Hồi, Dưỡng Mịn Da Ultimate Skinvive Biocellulose Mask (hộp 4 miếng x 25g)",
-      "brand": "Emmié By HappySkin",
+      "brand": "Emmié by HappySkin",
       "price": 166000,
       "image": "assets/images/product-48.jpg",
       "description_short": "Tên sản phẩm: Mặt Nạ Phôi Dừa Hỗ Trợ Phục Hồi, Dưỡng Mịn Da Emmié by Happyskin Ultimate Skinvive Biocellulose Mask",
@@ -844,7 +844,7 @@
     {
       "id": "54",
       "name": "Serum Skin1004 Tinh Chất Rau Má Làm Dịu, Hỗ Trợ Dưỡng Sáng, Mờ Thâm Cho Da Nhạy Cảm Madagascar Centella Asiatica 100 Ampoule",
-      "brand": "skin1004",
+      "brand": "SKIN1004",
       "price": 344000,
       "image": "assets/images/product-54.jpg",
       "description_short": "Serum Skin1004 Tinh Chất Rau Má Làm Dịu, Hỗ Trợ Dưỡng Sáng, Mờ Thâm Cho Da Nhạy Cảm Skin1004 Madagascar Centella Asiatica 100 Ampoule là tinh chất dưỡng với kết cấu cô đặc nhẹ nhàng nhưng mạnh mẽ này được làm từ chiết xuất…",
@@ -861,7 +861,7 @@
     {
       "id": "55",
       "name": "Serum Olay Hỗ Trợ Dưỡng Sáng Da, Mờ Thâm Mụn Luminous Niacinamide + AHA Super Serum 30ml",
-      "brand": "OLAY",
+      "brand": "Olay",
       "price": 388000,
       "image": "assets/images/product-55.jpg",
       "description_short": "Serum Hỗ Trợ Dưỡng Sáng Da, Mờ Thâm Mụn Olay Luminous Niacinamide + AHA Super Serum là dòng tinh chất đến từ thương hiệu OLAY SKINCARE . Công thức tiên tiến với phức hợp Niacinamide và AHA, AHA giúp loại bỏ lớp sừng cũng như…",
@@ -878,7 +878,7 @@
     {
       "id": "56",
       "name": "Serum Neogen Dưỡng Sáng Da, Mờ Thâm Dermalogy Real Vita C Serum - Vitamin C & Vita C Acerola-ple X & Niacinamide 32g",
-      "brand": "NEOGEN",
+      "brand": "Neogen",
       "price": 385000,
       "image": "assets/images/product-56.jpg",
       "description_short": "Serum Neogen Dưỡng Sáng Da, Mờ Thâm Dermalogy Real Vita C Serum - Vitamin C & Vita C Acerola-ple X & Niacinamide là tinh chất dưỡng thuộc thương hiệu Neogen chứa các thành phần thiên nhiên lành tính, không cồn giúp cải thiện…",
@@ -980,7 +980,7 @@
     {
       "id": "62",
       "name": "Sữa Rửa Mặt Innisfree Dưỡng Ẩm Chiết Xuất Từ Trà Xanh Green Tea Amino Hydrating Cleansing Foam 150g",
-      "brand": "INNISFREE",
+      "brand": "Innisfree",
       "price": 217000,
       "image": "assets/images/product-62.jpg",
       "description_short": "Tên sản phẩm: Sữa Rửa Mặt Dưỡng Ẩm Chiết Xuất Từ Trà Xanh Innisfree Green Tea Amino Hydrating Cleansing Foam",
@@ -997,7 +997,7 @@
     {
       "id": "63",
       "name": "Gel Rửa Mặt Vichy Cho Da Dầu Mụn Làm Sạch Sâu, Giảm Nhờn Laboratoires Normaderm Intensive Purifying Cleanser",
-      "brand": "VICHY",
+      "brand": "Vichy",
       "price": 535000,
       "image": "assets/images/product-63.jpg",
       "description_short": "Gel Rửa Mặt Vichy Làm Sạch Sâu Cho Da Dầu Mụn là gel rửa mặt thuộc dòng sản phẩm chăm sóc chuyên sâu hàng ngày dành cho da dầu mụn với công thức chứa nước khoáng Vichy và các thành phần giúp làm giảm mụn như Zinc oxide,…",
@@ -1013,7 +1013,7 @@
     {
       "id": "64",
       "name": "Sữa Rửa Mặt Cerave Hỗ Trợ Giảm Mụn Blemish Control Cleanser",
-      "brand": "CERAVE",
+      "brand": "CeraVe",
       "price": 183000,
       "image": "assets/images/product-64.jpg",
       "description_short": "Sữa Rửa Mặt Hỗ Trợ Giảm Mụn Cerave Blemish Control Cleanser là sữa rửa mặt thuộc thương CeraVe. Sửa rửa mặt dạng gel tạo bọt với 2% axit salicylic, đất sét tinh khiết, Niacinamide cùng 3 ceramide thiết yếu giúp làm sạch dịu…",
@@ -1047,7 +1047,7 @@
     {
       "id": "66",
       "name": "Nước Tẩy Trang La Roche-Posay Dành Cho Da Nhạy Cảm Laboratoire Dermatologique Micellar Water",
-      "brand": "LA ROCHE-POSAY",
+      "brand": "La Roche-Posay",
       "price": 521000,
       "image": "assets/images/product-66.jpg",
       "description_short": "La Roche-Posay Laboratoire Dermatologique Micellar Water là nước tẩy trang thuộc thương hiệu dược mỹ phẩm La Roche-Posay với công nghệ cải tiến Glyco Micellar mang lại hiệu quả làm sạch sâu vượt trội, giúp lấy đi bụi bẩn, bã…",
@@ -1166,7 +1166,7 @@
     {
       "id": "73",
       "name": "Nước Hoa Hồng Cấp Ẩm BAD SKIN Hyaluronic Spa Toner",
-      "brand": "BAD SKIN",
+      "brand": "Bad Skin",
       "price": 131000,
       "image": "assets/images/product-73.jpg",
       "description_short": "Nước Hoa Hồng Cấp Ẩm BAD SKIN Hyaluronic Spa Toner là nước hoa hồng thuộc thương hiệu BAD SKIN. Sản phẩm giúp cung cấp và duy trì độ ẩm cho da, cân bằng độ pH, làm sạch sâu, giúp da căng mịn và tươi sáng hơn.",
@@ -1183,7 +1183,7 @@
     {
       "id": "74",
       "name": "Nước Hoa Hồng D'Alba Cải Thiện Lỗ Chân Lông, Dưỡng Ẩm Vita Toning Serum Toner 180ml",
-      "brand": "D'Alba",
+      "brand": "d'Alba",
       "price": 386000,
       "image": "assets/images/product-74.jpg",
       "description_short": "Nước Hoa Hồng D'Alba Cải Thiện Lỗ Chân Lông, Dưỡng Ẩm Vita Toning Serum Toner là nước hoa hồng thuộc thương hiệu D'Alba . Cung cấp độ ẩm và làm dịu da nhờ công thức thẩm thấu nhanh giúp duy trì hàng rào độ ẩm trên da. Cải…",
@@ -1268,7 +1268,7 @@
     {
       "id": "79",
       "name": "Bảng Phấn Má Hồng & Bắt Sáng 4 Trong 1 VEECCI Easy Blend Face Contouring Palette VE01 8.6g",
-      "brand": "VEECCI",
+      "brand": "Veecci",
       "price": 129000,
       "image": "assets/images/product-79.jpg",
       "description_short": "Bảng Phấn Má Hồng & Bắt Sáng 4 Trong 1 VEECCI Easy Blend Face Contouring Palette là tạo khối đến từ thương hiệu VEECCI. Nổi bật với thiết kế 4 trong 1 đa năng, vừa kết hợp má hồng, phấn bắt sáng trong cùng 1 sản phẩm, giúp…",
@@ -1353,7 +1353,7 @@
     {
       "id": "84",
       "name": "Mascara Định Hình Mi UKISS Little Flame Eyelash Primer #01 Màu Đen 5g",
-      "brand": "UKISS",
+      "brand": "Ukiss",
       "price": 144000,
       "image": "assets/images/product-84.jpg",
       "description_short": "Mascara Định Hình Mi UKISS Little Flame Eyelash Primer là mascara định hình mi của thương hiệu UKISS. Với kết cấu dạng gel cùng thiết kế đầu cọ silicon hai răng lược giúp chuốt cong mi, hỗ trợ tạo cụm mi tối ưu. Công thức…",
@@ -1404,7 +1404,7 @@
     {
       "id": "87",
       "name": "Che Khuyết Điểm Triệt Sắc, Che Phủ Cao The Saem Cover Perfection Triple Pot Concealer SPF28/PA+ 4.5g",
-      "brand": "the saem",
+      "brand": "The Saem",
       "price": 256000,
       "image": "assets/images/product-87.jpg",
       "description_short": "Che Khuyết Điểm Triệt Sắc, Che Phủ Cao The Saem Cover Perfection Triple Pot Concealer là che khuyết điểm thuộc thương hiệu The Saem đến từ Hàn Quốc. Sản phẩm phù hợp với mọi loại da và dễ sử dụng cho người mới bắt đầu để đạt…",
@@ -1421,7 +1421,7 @@
     {
       "id": "88",
       "name": "Mascara Lót Mi UKISS Cong Mi, Lâu Trôi Fireworks Eyelashes Base 5g",
-      "brand": "UKISS",
+      "brand": "Ukiss",
       "price": 130000,
       "image": "assets/images/product-88.jpg",
       "description_short": "Mascara Lót Mi UKISS Cong Mi, Lâu Trôi Fireworks Eyelashes Base là mascara đến từ thương hiệu UKISS. Mascara mang đến hàng mi dày cong quyến rũ suốt 24h, chống lem, kháng nước và mồ hôi hiệu quả. Đầu cọ silicon đa chiều giúp…",
@@ -1454,7 +1454,7 @@
     {
       "id": "90",
       "name": "Son Dưỡng Môi Có Màu COBOTÉ Dưỡng Ẩm, Làm Mềm Môi Natural Tinted Lip Balm 5g",
-      "brand": "COBOTÉ",
+      "brand": "Coboté",
       "price": 131000,
       "image": "assets/images/product-90.jpg",
       "description_short": "Son Dưỡng Môi Có Màu Dưỡng Ẩm, Làm Mềm Môi COBOTÉ Natural Tinted Lip Balm là son dưỡng có màu thuộc thương hiệu COBOTÉ. Với sự kết hợp hoàn hảo của dầu dừa tươi cùng các thành phần cao cấp đến từ tự nhiên như chiết xuất hoa…",
@@ -1522,7 +1522,7 @@
     {
       "id": "94",
       "name": "Son Lì Dạng Thỏi Mịn Mượt Lâu Trôi Joocyee Velvet Rouge 3g - Màu 111",
-      "brand": "JOOCYEE",
+      "brand": "Joocyee",
       "price": 251000,
       "image": "assets/images/product-94.jpg",
       "description_short": "Son Lì Dạng Thỏi Mịn Mượt Lâu Trôi Joocyee Velvet Rouge là son thỏi của thương hiệu Joocyee. Với kết cấu mịn mượt, nhẹ môi, lên màu rõ nét chỉ sau một lần quẹt. Thiết kế dạng bấm cùng công thức độc đáo giúp son bám môi nhẹ…",
@@ -1590,7 +1590,7 @@
     {
       "id": "98",
       "name": "Son Bóng Merzy Khóa Màu 2 Lớp Double Glaze Locker 3.8g - Màu 01 BARE ME",
-      "brand": "MERZY",
+      "brand": "Merzy",
       "price": 189000,
       "image": "assets/images/product-98.jpg",
       "description_short": "Son Bóng Khóa Màu 2 Lớp Merzy Double Glaze Locker là son bóng của thương hiệu Merzy. Với kết cấu lock mượt nhẹ, bám chặt, chồng nhiều lớp vẫn không chảy hay đọng rãnh môi. Công nghệ khóa màu tiên tiến giúp son lên màu chuẩn…",
