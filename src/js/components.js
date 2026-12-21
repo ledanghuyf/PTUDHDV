@@ -5,6 +5,7 @@
 
 import { SHOP, isBankConfigured } from './config.js';
 import { isWished } from './wishlist.js';
+import { pickHeroProducts } from './hero.js';
 
 export const PAYMENT_METHODS = {
     cod: 'Thanh toán khi nhận hàng (COD)',
@@ -18,15 +19,13 @@ export const orderCodeOf = order => order.code || order.id;
 // Quy trình duyệt đơn: Chờ duyệt → (Admin duyệt, trừ kho) Đang giao hàng → Đã giao; hoặc Đã hủy
 export const ORDER_STATUS = { PENDING: 'Chờ duyệt', SHIPPING: 'Đang giao hàng', DONE: 'Đã giao', CANCELLED: 'Đã hủy' };
 // Các trạng thái chờ khác vẫn được xem là đơn chờ duyệt
-const LEGACY_PENDING = ['Chờ xác nhận', 'Chờ chuyển khoản'];
-export const isPendingOrder = order => order.status === ORDER_STATUS.PENDING || LEGACY_PENDING.includes(order.status);
+export const isPendingOrder = order => order.status === ORDER_STATUS.PENDING; // server đã quy đơn cũ về Chờ duyệt
 
-// Số nhà phải có chữ số; tên đường (không bắt buộc) nếu nhập phải có chữ cái.
+// Địa chỉ cụ thể: 3–120 ký tự, có chữ hoặc số (ở nông thôn có thể không có số nhà, tên đường).
 // Dùng chung cho thuộc tính pattern (cờ v) và kiểm tra JS (cờ u)
-export const HOUSE_NUMBER_PATTERN = String.raw`(?=.*\d)[\p{L}\d\s\/.,\-]{1,30}`;
-export const STREET_PATTERN = String.raw`(?=.*\p{L})[\p{L}\d\s\/.,'\-]{2,80}`;
+export const ADDRESS_LINE_PATTERN = String.raw`(?=.*[\p{L}\d])[\p{L}\d\s\/.,'\-]{3,120}`;
 
-// Danh mục sản phẩm (id khớp với trường category trong db.json)
+// Danh mục sản phẩm (id khớp với cột category của bảng products)
 export const CATEGORIES = [
     { id: 'serum', name: 'Serum' },
     { id: 'kem-duong', name: 'Kem Dưỡng' },
@@ -137,8 +136,7 @@ export function ProductCard(product) {
             <div class="product-info">
                 <div class="product-brand">${escapeHtml(product.brand)}</div>
                 <h3 class="product-name"><a href="${link}">${escapeHtml(product.name)}</a></h3>
-                <div class="product-rating">${RatingSummary(product.avgRating || 0, product.reviewCount || 0)}</div>
-                <p class="product-description-short">${escapeHtml(product.description_short)}</p>
+                <div class="product-rating">${product.reviewCount ? `${Stars(product.avgRating)}<span class="rating-value">${product.avgRating.toFixed(1)}</span>` : ''}${product.soldCount > 0 ? `<span class="sold-count">Đã bán ${product.soldCount}</span>` : ''}</div>
                 <div class="product-price">${PriceTag(product)}</div>
                 <button class="btn add-to-cart-btn" data-id="${escapeHtml(product.id)}" ${soldOut ? 'disabled' : ''}>
                     ${soldOut ? 'Tạm hết hàng' : 'Thêm vào giỏ'}
@@ -198,7 +196,7 @@ export function ProductListing(selected = {}, brands = [], counts = {}) {
                         <label class="filter-title" for="brand-filter">Thương hiệu</label>
                         <select id="brand-filter">
                             <option value="">Tất cả thương hiệu</option>
-                            ${brands.map(b => `<option value="${escapeHtml(b)}" ${b === selected.brand ? 'selected' : ''}>${escapeHtml(b)}</option>`).join('')}
+                            ${brands.map(b => `<option value="${escapeHtml(b)}" ${b.toLocaleLowerCase('vi') === selected.brand.toLocaleLowerCase('vi') ? 'selected' : ''}>${escapeHtml(b)}</option>`).join('')}
                         </select>
                     </div>
                     <fieldset class="filter-group">
@@ -372,7 +370,7 @@ export function ProductDetail(product, reviews) {
     `;
 }
 
-// Mô tả trong db.json là văn bản thường hoặc HTML (h3, p, ul, li, strong...) do cửa hàng soạn
+// Mô tả sản phẩm trong CSDL là văn bản thường hoặc HTML (h3, p, ul, li, strong...) do cửa hàng soạn
 function DescriptionBody(text) {
     const body = text.trim().startsWith('<') ? sanitizeHtml(text) : `<p>${escapeHtml(text)}</p>`;
     return `<div class="description-body">${body}</div>`;
@@ -510,7 +508,7 @@ export function CartPage(cartItems, totals, itemCount, settings) {
  */
 export function CheckoutSummary(cartItems, totals, coupon, settings) {
     return `
-        <h3>Đơn hàng (${cartItems.length} sản phẩm)</h3>
+        <h3>Đơn hàng (${cartItems.reduce((n, item) => n + item.quantity, 0)} sản phẩm)</h3>
         <div class="order-items">${cartItems.map(OrderLine).join('')}</div>
         <div class="coupon-box">
             ${coupon
@@ -552,8 +550,8 @@ export function CheckoutPage(cartItems, totals, orderCode, settings) {
                                data-pattern-message="Số điện thoại phải bắt đầu bằng 0 và gồm 10–11 chữ số (VD: 0901234567).">
                     </div>
                     <div class="form-group">
-                        <label for="customer-email">Email nhận xác nhận <span class="required">*</span></label>
-                        <input type="email" id="customer-email" name="email" required maxlength="100" autocomplete="email" placeholder="ten@gmail.com">
+                        <label for="customer-email">Email <span class="optional">(không bắt buộc, để nhận email xác nhận)</span></label>
+                        <input type="email" id="customer-email" name="email" maxlength="100" autocomplete="email" placeholder="ten@gmail.com">
                     </div>
                 </div>
                 <fieldset class="address-fields">
@@ -572,19 +570,11 @@ export function CheckoutPage(cartItems, totals, orderCode, settings) {
                             </select>
                         </div>
                     </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="addr-house">Số nhà <span class="required">*</span></label>
-                            <input type="text" id="addr-house" name="houseNumber" required maxlength="30" autocomplete="address-line1"
-                                   pattern="${HOUSE_NUMBER_PATTERN}" placeholder="VD: 12A, 45/7, Tổ 3"
-                                   data-pattern-message="Số nhà cần có chữ số, chỉ gồm chữ, số và các ký tự / . , - (VD: 12A, 45/7, Tổ 3).">
-                        </div>
-                        <div class="form-group">
-                            <label for="addr-street">Tên đường <span class="optional">(không bắt buộc)</span></label>
-                            <input type="text" id="addr-street" name="street" maxlength="80" autocomplete="address-line2"
-                                   pattern="${STREET_PATTERN}" placeholder="VD: Nguyễn Huệ"
-                                   data-pattern-message="Tên đường cần ít nhất 2 ký tự và có chữ cái (VD: Nguyễn Huệ, Đường số 7).">
-                        </div>
+                    <div class="form-group">
+                        <label for="addr-line">Địa chỉ cụ thể <span class="required">*</span></label>
+                        <input type="text" id="addr-line" name="addressLine" required maxlength="120" autocomplete="street-address"
+                               pattern="${ADDRESS_LINE_PATTERN}" placeholder="Số nhà, tên đường, thôn/ấp, tòa nhà... (VD: 12A Nguyễn Huệ, Ấp 3)"
+                               data-pattern-message="Nhập ít nhất 3 ký tự gồm chữ hoặc số, có thể dùng / . , - (VD: 12A Nguyễn Huệ, Ấp Bình An).">
                     </div>
                     <p class="address-note">Theo đơn vị hành chính mới (từ 01/07/2025): 34 tỉnh/thành, không còn cấp quận/huyện.</p>
                     <p class="address-error hidden" id="address-error" role="alert">
@@ -791,123 +781,34 @@ export function WishlistPage(products) {
 }
 
 /**
- * Hình minh hoạ banner: bộ mỹ phẩm (son, serum, chai dưỡng, hũ kem, tuýp) trên bục, kèm hoa lá lấp lánh.
- * Mỗi món có lớp riêng để bay nhẹ lệch nhịp; lọ serum có vệt sáng lướt qua.
+ * Ảnh banner: tối đa 5 sản phẩm còn hàng (ảnh chụp thật) trên sân khấu — món đầu đứng trên bục giữa.
+ * Quản lý chọn ở Cài đặt (heroProducts); hero.js cắt khoảng trắng để chân sản phẩm chạm bục/sàn.
+ * Ảnh nền trắng hoà vào nền nhờ mix-blend-mode: multiply (CSS), nên ô chứa không được có z-index/transform.
  */
-function HeroArt() {
-    const petals = n => Array.from({ length: n }, (_, i) => `<use href="#petal" transform="rotate(${(360 / n) * i})"/>`).join('');
-    // Lớp ngoài giữ vị trí (transform attribute), lớp trong mang animation CSS
-    const sparkle = (x, y, s, cls = '') =>
-        `<g transform="translate(${x} ${y}) scale(${s})"><path class="sparkle ${cls}" d="M0-20C2-6 6-2 20 0 6 2 2 6 0 20-2 6-6 2-20 0-6-2-2-6 0-20z"/></g>`;
-    const flower = (x, y, s, cls) => `
-        <g transform="translate(${x} ${y}) scale(${s})">
-            <g class="${cls}">
-                <g fill="url(#petalFill)">${petals(5)}</g>
-                <circle r="16" fill="#FFE7A8"/>
-            </g>
-        </g>`;
-
+function HeroShowcase(products, ids) {
+    const picks = pickHeroProducts(products, ids);
+    if (!picks.length) return '';
+    const slots = ['center', 'inner-left', 'inner-right', 'outer-left', 'outer-right'];
+    const item = (p, slot) => {
+        const off = discountPercent(p);
+        return `
+        <div class="hero-slot slot-${slot}"><div class="hp-fit">
+            <a class="hero-product" href="#/product/${encodeURIComponent(p.id)}" aria-label="${escapeHtml(p.name)}, ${formatPrice(p.price)}">
+                <img src="${escapeHtml(p.image)}" alt="" decoding="async"${slot === 'center' ? ' fetchpriority="high"' : ''}>
+            </a>
+            ${off > 0 ? `<span class="hero-badge" aria-hidden="true">-${off}%</span>` : ''}
+            <span class="hero-tip" aria-hidden="true">${escapeHtml(p.brand)}<b>${formatPrice(p.price)}</b></span>
+        </div></div>`;
+    };
+    const maxOff = Math.max(...picks.map(discountPercent));
     return `
-        <svg viewBox="0 0 560 430" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-                <path id="petal" d="M0 0C26-20 30-60 0-86-30-60-26-20 0 0z"/>
-                <path id="leaf" d="M0 0C30-20 70-20 100 0 70 20 30 20 0 0z"/>
-                <linearGradient id="petalFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD3E2"/><stop offset="1" stop-color="#F06C9B"/></linearGradient>
-                <radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity="0.95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-                <linearGradient id="leafFill" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8FC3A3"/><stop offset="1" stop-color="#D5EBDD"/></linearGradient>
-                <linearGradient id="podium" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFD0E1"/><stop offset="0.5" stop-color="#FFF1F6"/><stop offset="1" stop-color="#F7B5CD"/></linearGradient>
-                <linearGradient id="roseGold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E9A57F"/><stop offset="0.45" stop-color="#FBD9C2"/><stop offset="1" stop-color="#D88C66"/></linearGradient>
-                <linearGradient id="silver" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B9B4BC"/><stop offset="0.5" stop-color="#F4F2F5"/><stop offset="1" stop-color="#A9A3AD"/></linearGradient>
-                <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBB9D1"/><stop offset="1" stop-color="#E0528A"/></linearGradient>
-                <linearGradient id="milk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFD9E7"/></linearGradient>
-                <linearGradient id="bullet" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F0578E"/><stop offset="1" stop-color="#A81E55"/></linearGradient>
-                <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-                <clipPath id="serumClip"><rect x="234" y="210" width="84" height="142" rx="22"/></clipPath>
-            </defs>
-
-            <circle cx="290" cy="225" r="205" fill="url(#glow)"/>
-            <circle class="hero-ring" cx="290" cy="225" r="178" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 10" opacity="0.8"/>
-
-            <!-- Lá mọc sau bộ sản phẩm -->
-            <g class="hero-leaves" fill="url(#leafFill)">
-                <use href="#leaf" transform="translate(300 330) rotate(-62) scale(1.75)"/>
-                <use href="#leaf" transform="translate(300 330) rotate(-118) scale(1.55)"/>
-                <use href="#leaf" transform="translate(300 330) rotate(-90) scale(1.25)"/>
-            </g>
-
-            <!-- Bục trưng bày -->
-            <ellipse cx="290" cy="388" rx="200" ry="26" fill="#F3A9C5"/>
-            <rect x="90" y="352" width="400" height="36" fill="url(#podium)"/>
-            <ellipse cx="290" cy="352" rx="200" ry="26" fill="#fff"/>
-
-            <!-- Chai sữa dưỡng có vòi nhấn -->
-            <g class="hero-item item-lotion">
-                <rect x="166" y="150" width="32" height="22" rx="4" fill="url(#roseGold)"/>
-                <rect x="178" y="124" width="8" height="28" fill="url(#roseGold)"/>
-                <rect x="160" y="108" width="44" height="18" rx="6" fill="url(#roseGold)"/>
-                <rect x="198" y="112" width="34" height="9" rx="3" fill="url(#roseGold)"/>
-                <rect x="148" y="170" width="68" height="182" rx="20" fill="url(#milk)" stroke="#F4C3D6" stroke-width="2"/>
-                <rect x="160" y="230" width="44" height="76" rx="6" fill="#fff" stroke="#F06C9B" stroke-width="1.5"/>
-                <text x="182" y="262" text-anchor="middle" font-family="Georgia, serif" font-size="11" font-weight="700" fill="#C92F6F">BODY</text>
-                <text x="182" y="278" text-anchor="middle" font-family="Georgia, serif" font-size="9" fill="#C92F6F">LOTION</text>
-            </g>
-
-            <!-- Lọ serum ống nhỏ giọt + vệt sáng lướt qua thân chai -->
-            <g class="hero-item item-serum">
-                <rect x="262" y="128" width="28" height="56" rx="14" fill="#FFF4F8" stroke="#EBB6CA" stroke-width="2"/>
-                <rect x="252" y="180" width="48" height="20" rx="5" fill="url(#silver)"/>
-                <rect x="258" y="198" width="36" height="14" fill="url(#silver)"/>
-                <rect x="234" y="210" width="84" height="142" rx="22" fill="url(#glass)" opacity="0.95"/>
-                <g clip-path="url(#serumClip)"><rect class="serum-shine" x="200" y="200" width="36" height="170" fill="url(#shine)" transform="skewX(-18)"/></g>
-                <rect x="252" y="262" width="56" height="48" rx="6" fill="#fff" opacity="0.92"/>
-                <text x="280" y="285" text-anchor="middle" font-family="Georgia, serif" font-size="12" font-weight="700" fill="#C92F6F">SERUM</text>
-                <text x="280" y="300" text-anchor="middle" font-family="Georgia, serif" font-size="8" fill="#7D5F6D">Vitamin C</text>
-            </g>
-
-            <!-- Hũ kem -->
-            <g class="hero-item item-cream">
-                <rect x="338" y="300" width="122" height="52" rx="12" fill="url(#milk)" stroke="#F4C3D6" stroke-width="2"/>
-                <rect x="338" y="316" width="122" height="18" fill="#C92F6F" opacity="0.88"/>
-                <text x="399" y="329" text-anchor="middle" font-family="Georgia, serif" font-size="10" letter-spacing="3" fill="#fff">CREAM</text>
-                <rect x="332" y="274" width="134" height="30" rx="10" fill="url(#roseGold)"/>
-            </g>
-
-            <!-- Thỏi son -->
-            <g class="hero-item item-lipstick">
-                <path d="M108 284V246l26-16v54z" fill="url(#bullet)"/>
-                <rect x="104" y="280" width="34" height="22" rx="2" fill="#F2C29E"/>
-                <rect x="98" y="300" width="46" height="54" rx="5" fill="url(#roseGold)"/>
-                <rect x="98" y="312" width="46" height="4" fill="#fff" opacity="0.5"/>
-            </g>
-
-            <!-- Tuýp kem chống nắng nằm phía trước -->
-            <g class="hero-item item-tube">
-                <g transform="rotate(-6 420 372)">
-                    <path d="M352 360h124a12 12 0 0 1 0 24H352l-10-4v-16z" fill="#fff" stroke="#F4C3D6" stroke-width="2"/>
-                    <rect x="476" y="362" width="26" height="20" rx="4" fill="#F06C9B"/>
-                    <text x="410" y="376" text-anchor="middle" font-family="Georgia, serif" font-size="9" font-weight="700" fill="#C92F6F">SPF 50+</text>
-                </g>
-            </g>
-
-            ${flower(470, 110, 0.5, 'flower-small')}
-            ${flower(72, 190, 0.42, 'flower-small flower-delay')}
-            ${flower(520, 300, 0.32, 'flower-small')}
-
-            <g fill="none" stroke="#fff" stroke-width="2.5" opacity="0.85">
-                <circle class="bubble" cx="110" cy="96" r="16"/>
-                <circle class="bubble bubble-delay" cx="400" cy="200" r="20"/>
-                <circle class="bubble" cx="60" cy="300" r="10"/>
-                <circle class="bubble bubble-delay" cx="360" cy="70" r="8"/>
-            </g>
-
-            <g fill="#fff">
-                ${sparkle(230, 90, 0.9)}
-                ${sparkle(440, 240, 0.7, 'sparkle-delay')}
-                ${sparkle(340, 130, 0.5)}
-                ${sparkle(60, 380, 0.6, 'sparkle-delay')}
-            </g>
-        </svg>
-    `;
+        <div class="hero-stage" aria-hidden="true">
+            <span class="stage-arch"></span>
+            <span class="sparkle sp-1">✦</span><span class="sparkle sp-2">✦</span><span class="sparkle sp-3">✦</span>
+            <span class="stage-floor"></span><span class="podium podium-center"></span>
+        </div>
+        ${picks.map((p, i) => item(p, slots[i])).join('')}
+        ${maxOff > 0 ? `<a class="hero-seal" href="#/products?sort=discount"><small>Giảm đến</small><b>${maxOff}%</b><small>Xem deal</small></a>` : ''}`;
 }
 
 /**
@@ -964,13 +865,12 @@ function PromoTiles(products) {
 
 /**
  * Trang chủ
- * @param {Object} settings - Nội dung banner do Quản lý chỉnh (db.json → settings)
+ * @param {Object} settings - Nội dung banner do Quản lý chỉnh (bảng settings)
  * @param {string[]} brands - Thương hiệu cho dải chạy ngang
  * @param {Array} products - Sản phẩm (để dựng ô khuyến mãi)
  */
 export function HomePage(settings, brands = [], products = []) {
     const words = (settings.heroRotating || []).filter(Boolean);
-    const freeShip = settings.freeShipThreshold ? `Freeship từ ${Math.round(settings.freeShipThreshold / 1000)}K` : 'Giao hàng toàn quốc';
     // Dải thương hiệu nhân đôi để chạy vòng liền mạch
     const marquee = brands.map(b => `<a href="#/products?brand=${encodeURIComponent(b)}">${escapeHtml(b)}</a>`).join('<span aria-hidden="true">✦</span>');
 
@@ -990,11 +890,8 @@ export function HomePage(settings, brands = [], products = []) {
                         <a href="#/products?sort=discount" class="btn btn-lg btn-light">Xem khuyến mãi</a>
                     </div>
                 </div>
-                <div class="hero-visual" aria-hidden="true">
-                    <div class="hero-art">${HeroArt()}</div>
-                    <span class="hero-chip chip-1">💯 Chính hãng</span>
-                    <span class="hero-chip chip-2">🚚 ${escapeHtml(freeShip)}</span>
-                    <span class="hero-chip chip-3">✨ Ưu đãi mỗi ngày</span>
+                <div class="hero-visual">
+                    ${HeroShowcase(products, settings.heroProducts)}
                 </div>
             </div>
             <svg class="hero-wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true">
@@ -1041,6 +938,12 @@ export function HomePage(settings, brands = [], products = []) {
  */
 export function AuthPage(mode = 'login') {
     const isLogin = mode === 'login';
+    // Nút Google do thư viện của Google vẽ vào #google-signin-btn (main.js), ẩn khi chưa cấu hình Client ID
+    const social = `
+                    <div class="social-login" id="social-login" hidden>
+                        <div class="google-signin-btn" id="google-signin-btn"></div>
+                        <p class="auth-divider"><span>hoặc ${isLogin ? 'đăng nhập' : 'đăng ký'} bằng email</span></p>
+                    </div>`;
     return `
         <div class="auth-page">
             <div class="auth-card">
@@ -1052,6 +955,7 @@ export function AuthPage(mode = 'login') {
                 <form id="login-form" class="auth-form">
                     <h1 class="auth-title">Chào mừng trở lại 💕</h1>
                     <p class="auth-lead">Đăng nhập để đặt hàng nhanh hơn và xem lại đơn đã mua. Quản lý cửa hàng cũng đăng nhập tại đây.</p>
+                    ${social}
                     <div class="form-group">
                         <label for="login-id">Email, số điện thoại hoặc tên tài khoản</label>
                         <input type="text" id="login-id" name="identifier" required autocomplete="username" placeholder="VD: ten@gmail.com">
@@ -1069,6 +973,7 @@ export function AuthPage(mode = 'login') {
                 <form id="register-form" class="auth-form">
                     <h1 class="auth-title">Tạo tài khoản mới ✨</h1>
                     <p class="auth-lead">Lưu thông tin giao hàng, xem lịch sử đơn và nhận ưu đãi dành cho thành viên.</p>
+                    ${social}
                     <div class="form-group">
                         <label for="reg-name">Họ và tên <span class="required">*</span></label>
                         <input type="text" id="reg-name" name="name" required maxlength="80" autocomplete="name">
@@ -1126,11 +1031,7 @@ export function AccountPage(user, orders, isManagerUser) {
                 <div class="account-avatar" aria-hidden="true">${escapeHtml(String(user.name || '?').trim().split(/\s+/).pop().charAt(0).toUpperCase())}</div>
                 <h1 class="account-name">${escapeHtml(user.name)}</h1>
                 <p class="account-role">${isManagerUser ? 'Quản lý cửa hàng' : 'Thành viên'}</p>
-                <dl class="account-info">
-                    ${user.email ? `<dt>Email</dt><dd>${escapeHtml(user.email)}</dd>` : ''}
-                    ${user.phone ? `<dt>Điện thoại</dt><dd>${escapeHtml(user.phone)}</dd>` : ''}
-                    ${user.username ? `<dt>Tên tài khoản</dt><dd>${escapeHtml(user.username)}</dd>` : ''}
-                </dl>
+                ${user.username ? `<dl class="account-info"><dt>Tên tài khoản</dt><dd>${escapeHtml(user.username)}</dd></dl>` : ''}
                 ${isManagerUser ? '<a href="#/admin" class="btn btn-block">Vào trang quản lý</a>' : ''}
                 <button type="button" class="btn btn-secondary btn-block" id="logout-btn">Đăng xuất</button>
             </aside>
@@ -1147,7 +1048,8 @@ export function AccountPage(user, orders, isManagerUser) {
                                     <td>${new Date(o.timestamp).toLocaleDateString('vi-VN')}</td>
                                     <td>${(o.items || []).reduce((n, i) => n + i.quantity, 0)} sản phẩm</td>
                                     <td><strong>${formatPrice(o.totalAmount)}</strong></td>
-                                    <td>${badge(o.status)}</td>
+                                    <td>${badge(o.status)}${isPendingOrder(o) ? `
+                                        <button type="button" class="link-btn danger cancel-order-btn" data-cancel-order="${escapeHtml(o.id)}" data-code="${escapeHtml(orderCodeOf(o))}">Hủy đơn</button>` : ''}</td>
                                 </tr>`).join('')}
                         </tbody>
                     </table>
@@ -1157,7 +1059,56 @@ export function AccountPage(user, orders, isManagerUser) {
                     <p>Khám phá các sản phẩm đang giảm giá nhé 💄</p>
                     <a href="#/products?sort=discount" class="btn">Xem khuyến mãi</a>
                 </div>`}
+                ${isManagerUser ? '' : AccountSettings(user)}
             </section>
         </div>
     `;
+}
+
+/** Form sửa thông tin cá nhân + đổi mật khẩu (tài khoản Google chưa có mật khẩu thì "Đặt mật khẩu") */
+function AccountSettings(user) {
+    return `
+        <h2 class="account-settings-title">Thông tin tài khoản</h2>
+        <div class="account-forms">
+            <form id="profile-form" class="account-form">
+                <h3>Thông tin cá nhân</h3>
+                <div class="form-group">
+                    <label for="acc-name">Họ và tên <span class="required">*</span></label>
+                    <input type="text" id="acc-name" name="name" required maxlength="80" autocomplete="name" value="${escapeHtml(user.name || '')}">
+                </div>
+                <div class="form-group">
+                    <label for="acc-email">Email</label>
+                    <input type="email" id="acc-email" name="email" maxlength="100" autocomplete="email" value="${escapeHtml(user.email || '')}">
+                </div>
+                <div class="form-group">
+                    <label for="acc-phone">Số điện thoại</label>
+                    <input type="tel" id="acc-phone" name="phone" pattern="0[0-9]{9,10}" inputmode="numeric" autocomplete="tel" value="${escapeHtml(user.phone || '')}"
+                           title="Số điện thoại phải bắt đầu bằng 0 và gồm 10–11 chữ số.">
+                    <small>Cần giữ ít nhất email hoặc số điện thoại để đăng nhập.</small>
+                </div>
+                <button type="submit" class="btn">Lưu thông tin</button>
+            </form>
+            <form id="password-form" class="account-form">
+                <h3>${user.hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu'}</h3>
+                ${user.hasPassword ? `
+                <div class="form-group">
+                    <label for="acc-current">Mật khẩu hiện tại <span class="required">*</span></label>
+                    <input type="password" id="acc-current" name="currentPassword" required autocomplete="current-password" placeholder="Nhập mật khẩu đang dùng">
+                </div>` : `
+                <p class="account-note">Bạn đang đăng nhập bằng Google. Đặt mật khẩu để đăng nhập thêm bằng email hoặc số điện thoại.</p>`}
+                <div class="form-group">
+                    <label for="acc-new">Mật khẩu mới <span class="required">*</span></label>
+                    <div class="password-field">
+                        <input type="password" id="acc-new" name="newPassword" required minlength="8" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự">
+                        <button type="button" class="toggle-password" aria-label="Hiện mật khẩu">Hiện</button>
+                    </div>
+                    <small>Ít nhất 8 ký tự, có cả chữ và số.</small>
+                </div>
+                <div class="form-group">
+                    <label for="acc-confirm">Nhập lại mật khẩu mới <span class="required">*</span></label>
+                    <input type="password" id="acc-confirm" name="confirm" required autocomplete="new-password" placeholder="Nhập lại mật khẩu mới">
+                </div>
+                <button type="submit" class="btn">${user.hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu'}</button>
+            </form>
+        </div>`;
 }

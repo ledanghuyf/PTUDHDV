@@ -25,3 +25,9 @@ src/js/config.local.js
 
 # Cấu hình Claude Code trên máy cá nhân
 .claude/
+
+# Cấu hình server (mật khẩu MySQL, khóa ký token)
+.env
+
+# Dữ liệu JSON Server cũ (đã chuyển sang MySQL, bản sao lưu ở thư mục _LuuTru)
+src/db.json

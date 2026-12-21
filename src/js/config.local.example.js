@@ -12,6 +12,7 @@ export const LOCAL = {
         accountNo: '',     // Số tài khoản
         accountName: '',   // Tên chủ tài khoản, VIẾT HOA KHÔNG DẤU, VD: 'NGUYEN VAN A'
     },
-    // URL Web app Google Apps Script gửi email xác nhận đơn (xem setup/email-script/README.md)
+    // URL Web app Google Apps Script: gửi email xác nhận đơn + chatbot AI (xem setup/email-script/README.md)
     emailScriptUrl: '',
+    // Client ID "Đăng nhập với Google" đặt ở GOOGLE_CLIENT_ID trong file .env của server (xem README.md)
 };

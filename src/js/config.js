@@ -11,9 +11,11 @@ export const SHOP = {
     // miễn phí, không cần đăng ký/API key; khách quét bằng app ngân hàng nào cũng được (chuẩn NAPAS 247).
     bank: { bankId: '', bankName: '', accountNo: '', accountName: '' },
 
-    // URL Web app Google Apps Script gửi email xác nhận đơn (điền trong config.local.js)
+    // URL Web app Google Apps Script: gửi email xác nhận đơn + chatbot tư vấn AI (điền trong config.local.js)
     emailScriptUrl: '',
-    // Tài khoản khách hàng & quản lý lưu trong db.json (bảng "users"), đăng nhập ở #/dang-nhap — xem auth.js
+    // OAuth Client ID cho nút "Đăng nhập với Google": server gửi xuống qua /api/config (GOOGLE_CLIENT_ID trong .env)
+    googleClientId: '',
+    // Tài khoản khách hàng & quản lý lưu trong bảng users (MySQL), đăng nhập ở #/dang-nhap — xem server/auth.js
 };
 
 /** Ghép thông tin riêng từ config.local.js (nếu có) vào SHOP */
@@ -27,12 +29,13 @@ export async function loadLocalConfig() {
     }
 }
 
-// Nội dung mặc định khi db.json chưa có "settings" (Quản lý sửa ở #/admin/settings)
+// Nội dung mặc định khi bảng settings chưa có giá trị (Quản lý sửa ở #/admin/settings)
 export const DEFAULT_SETTINGS = {
     announcement: '',
     heroEyebrow: 'Mỹ phẩm · Skincare · Makeup',
     heroTitle: 'Mỹ phẩm chính hãng',
     heroRotating: ['làn da rạng rỡ'],
+    heroProducts: [], // mã sản phẩm trưng bày trên banner, món đầu đứng giữa; trống = tự chọn Nổi bật rồi giảm giá nhiều
     heroSubtitle: 'Son môi, kem nền, serum, kem dưỡng, chống nắng, tẩy trang chính hãng. Thanh toán khi nhận hàng hoặc chuyển khoản.',
     shippingFee: 30000,
     freeShipThreshold: 499000,
@@ -42,3 +45,6 @@ export const DEFAULT_SETTINGS = {
 
 export const isBankConfigured = () => Boolean(SHOP.bank.bankId && SHOP.bank.accountNo && SHOP.bank.accountName);
 export const isEmailConfigured = () => Boolean(SHOP.emailScriptUrl);
+// Chatbot dùng chung Web app với email (API key Gemini đặt trong Script Properties)
+export const isChatConfigured = isEmailConfigured;
+export const isGoogleLoginConfigured = () => Boolean(SHOP.googleClientId);

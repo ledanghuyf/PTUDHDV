@@ -10,7 +10,9 @@ import * as wishlist from './wishlist.js';
 import * as auth from './auth.js';
 import { calcTotals, couponError } from './pricing.js';
 import { createAdmin } from './admin.js';
-import { SHOP, DEFAULT_SETTINGS, isBankConfigured, isEmailConfigured, loadLocalConfig } from './config.js';
+import { SHOP, DEFAULT_SETTINGS, isBankConfigured, isEmailConfigured, isChatConfigured, isGoogleLoginConfigured, loadLocalConfig } from './config.js';
+import { initChat } from './chat.js';
+import { fitHeroProducts } from './hero.js';
 
 const app = document.getElementById('app');
 const PRODUCTS_PER_PAGE = 12;    // 3 hàng x 4 cột
@@ -105,6 +107,20 @@ function showFieldError(el, force = false) {
     el.classList.toggle('is-invalid', Boolean(text));
 }
 
+/**
+ * Lỗi của cả form (sai mật khẩu, trùng email...) hiện ngay trên nút gửi; thông báo nổi ở góc màn hình dễ bị bỏ lỡ.
+ * Gọi không kèm message để xóa lỗi cũ.
+ */
+function formAlert(form, message = '') {
+    let box = form.querySelector('.form-alert');
+    if (!box && message) {
+        box = Object.assign(document.createElement('p'), { className: 'form-alert' });
+        box.setAttribute('role', 'alert');
+        form.querySelector('[type="submit"]').before(box);
+    }
+    if (box) { box.textContent = message; box.hidden = !message; }
+}
+
 function setTitle(title) {
     document.title = title ? `${title} | ${SHOP.name}` : `${SHOP.name} – Mỹ phẩm chính hãng`;
 }
@@ -131,6 +147,7 @@ function applySettings(next) {
     bar.textContent = settings.announcement;
     bar.hidden = !settings.announcement;
     document.getElementById('footer-hotline').textContent = settings.hotline;
+    document.getElementById('footer-year').textContent = new Date().getFullYear();
     const email = document.getElementById('footer-email');
     email.textContent = settings.contactEmail;
     email.href = `mailto:${settings.contactEmail}`;
@@ -158,7 +175,10 @@ async function loadCatalog() {
     return { products: enriched, reviews };
 }
 
-const brandsOf = products => [...new Set(products.map(p => p.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
+// Gộp tên hãng không phân biệt hoa thường ("CeraVe" và "CERAVE" là một), giữ cách viết gặp đầu tiên
+const brandKey = b => String(b || '').trim().toLocaleLowerCase('vi');
+const brandsOf = products => [...new Map(products.filter(p => p.brand).map(p => [brandKey(p.brand), p.brand.trim()]).reverse()).values()]
+    .sort((a, b) => a.localeCompare(b, 'vi', { sensitivity: 'base' }));
 const hashParams = () => new URLSearchParams(window.location.hash.split('?')[1] || '');
 
 // ===================== Router =====================
@@ -192,11 +212,17 @@ let pageTimer = null; // hiệu ứng chữ chạy ở banner
 
 async function router() {
     const hash = window.location.hash || '#/';
+    // Tài khoản Quản lý không xem sản phẩm / đặt hàng như khách: mọi trang của khách đưa về trang quản lý
+    if (auth.isManager() && !hash.startsWith('#/admin')) {
+        window.location.replace('#/admin');
+        return;
+    }
     const currentRender = ++renderId;
     clearInterval(pageTimer);
     admin.stop(); // rời trang quản lý thì dừng tự cập nhật
 
-    window.scrollTo(0, 0);
+    // Nhảy thẳng lên đầu: cuộn mượt (CSS scroll-behavior) bị scrollIntoView của thanh danh mục cắt ngang, trang mới mở ở giữa chừng
+    window.scrollTo({ top: 0, behavior: 'instant' });
     updateActiveNav(hash);
     document.body.classList.toggle('is-admin', hash.startsWith('#/admin'));
     showLoading();
@@ -251,6 +277,7 @@ async function homeView() {
         document.querySelector('.sale-section').hidden = onSale.length === 0;
 
         startHeroRotator();
+        fitHeroProducts(app);
 
         // Gợi ý: sản phẩm Quản lý gắn "Nổi bật" lên trước, rồi theo điểm; còn hàng, không lặp lại Deal hot
         const saleIds = new Set(onSale.map(p => p.id));
@@ -320,7 +347,7 @@ function initProductListing(products) {
         filtered = products.filter(p =>
             `${p.name} ${p.brand}`.toLowerCase().includes(term) &&
             (!category || p.category === category) &&
-            (!brand || p.brand === brand) &&
+            (!brand || brandKey(p.brand) === brandKey(brand)) &&
             p.price >= minPrice && p.price <= maxPrice &&
             (!saleOnly || ui.discountPercent(p) > 0) &&
             (!inStockOnly || p.stock > 0)
@@ -414,7 +441,11 @@ const sortNewestFirst = reviews => [...reviews].sort((a, b) => new Date(b.timest
 function attachQuantityStepper(product) {
     const input = document.getElementById('quantity-input');
     if (!input) return;
-    const clamp = () => { input.value = Math.min(product.stock, Math.max(1, parseInt(input.value) || 1)); };
+    const clamp = () => {
+        const wanted = parseInt(input.value) || 1;
+        if (wanted > product.stock) toast(`Trong kho chỉ còn ${product.stock} sản phẩm, đã chỉnh số lượng về ${product.stock}.`, 'info');
+        input.value = Math.min(product.stock, Math.max(1, wanted));
+    };
     document.querySelectorAll('.qty-step').forEach(btn => {
         btn.addEventListener('click', () => {
             input.value = (parseInt(input.value) || 1) + Number(btn.dataset.step);
@@ -497,7 +528,12 @@ function attachReviewFormListener(productId) {
 
 // ===================== Giỏ hàng =====================
 
+let cartSuggestions = []; // giỏ trống: vài món đang giảm nhiều nhất để khách mua tiếp
+
 async function cartView() {
+    const { products } = await loadCatalog();
+    cartSuggestions = products.filter(p => p.stock > 0 && ui.discountPercent(p) > 0)
+        .sort((a, b) => ui.discountPercent(b) - ui.discountPercent(a)).slice(0, 5);
     return renderCart;
 }
 
@@ -506,7 +542,8 @@ function renderCart() {
     const cartItems = cart.getCart();
 
     if (cartItems.length === 0) {
-        app.innerHTML = `<div class="container"><h1 class="page-title">Giỏ hàng</h1>${ui.EmptyCart()}</div>`;
+        app.innerHTML = `<div class="container"><h1 class="page-title">Giỏ hàng của bạn</h1>${ui.EmptyCart()}
+            ${cartSuggestions.length ? `<section class="cart-suggest"><h2 class="section-title">Có thể bạn sẽ thích</h2><div class="products-grid">${cartSuggestions.map(ui.ProductCard).join('')}</div></section>` : ''}</div>`;
         return;
     }
 
@@ -572,13 +609,13 @@ function showUndo(message, onUndo) {
 
 // Bỏ 0/O, 1/I/L để khách không gõ nhầm khi tự nhập nội dung chuyển khoản
 const ORDER_CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-// Ký tự đầu luôn là chữ: json-server đổi "?code=12345678" thành số, mã toàn chữ số sẽ không tra cứu được
+// Ký tự đầu luôn là chữ để mã đơn không bị nhầm với số (server cũng kiểm tra định dạng này)
 const newOrderCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)),
     (b, i) => ORDER_CODE_CHARS[b % (i === 0 ? 23 : ORDER_CODE_CHARS.length)]).join('');
 
 const FIELD_LABELS = {
     name: 'Họ và tên', phone: 'Số điện thoại', email: 'Email', province: 'Tỉnh/Thành phố',
-    ward: 'Phường/Xã', houseNumber: 'Số nhà', street: 'Tên đường',
+    ward: 'Phường/Xã', addressLine: 'Địa chỉ cụ thể',
 };
 
 async function checkoutView() {
@@ -748,17 +785,14 @@ function initAddressPicker(form) {
     provinceSelect.addEventListener('change', loadWards);
     form.querySelector('#address-retry').addEventListener('click', () => (provinces.length ? loadWards() : loadProvinces()));
 
-    const houseRe = new RegExp(`^${ui.HOUSE_NUMBER_PATTERN}$`, 'u');
-    const streetRe = new RegExp(`^${ui.STREET_PATTERN}$`, 'u');
+    const lineRe = new RegExp(`^${ui.ADDRESS_LINE_PATTERN}$`, 'u');
     picker.value = () => {
         const province = provinces.find(p => String(p.code) === provinceSelect.value);
         const ward = wards.find(w => String(w.code) === wardSelect.value);
-        const houseNumber = form.houseNumber.value.trim().replace(/\s+/g, ' ');
-        const street = form.street.value.trim().replace(/\s+/g, ' ');
-        // Tên đường không bắt buộc (nông thôn, ngõ/hẻm không tên); nếu nhập thì phải hợp lệ
-        if (!province || !ward || !houseRe.test(houseNumber) || (street && !streetRe.test(street))) return null;
+        const line = form.addressLine.value.trim().replace(/\s+/g, ' ');
+        if (!province || !ward || !lineRe.test(line)) return null;
         return {
-            houseNumber, street,
+            line,
             wardCode: ward.code, wardName: ward.name,
             provinceCode: province.code, provinceName: province.name,
         };
@@ -781,15 +815,15 @@ async function handleCheckoutSubmit(event, state, address) {
         phone: form.phone.value.trim(),
         email: form.email.value.trim(),
         address: addressDetail
-            ? [`${addressDetail.houseNumber}${addressDetail.street ? ` ${addressDetail.street}` : ''}`, addressDetail.wardName, addressDetail.provinceName].join(', ')
+            ? [addressDetail.line, addressDetail.wardName, addressDetail.provinceName].join(', ')
             : '',
         addressDetail,
         note: form.note.value.trim(),
     };
     const paymentMethod = form.payment.value === 'bank' && isBankConfigured() ? 'bank' : 'cod';
 
-    // `required` vẫn cho qua chuỗi toàn khoảng trắng
-    if (!customerInfo.name || !customerInfo.phone || !customerInfo.email || !addressDetail) {
+    // `required` vẫn cho qua chuỗi toàn khoảng trắng; email không bắt buộc
+    if (!customerInfo.name || !customerInfo.phone || !addressDetail) {
         toast('Vui lòng điền đầy đủ thông tin và địa chỉ giao hàng hợp lệ!', 'error');
         return;
     }
@@ -829,28 +863,22 @@ async function handleCheckoutSubmit(event, state, address) {
             return;
         }
 
+        // Server tự tính lại tiền, kiểm tồn kho/mã giảm giá, gắn tài khoản theo token và đặt trạng thái "Chờ duyệt";
+        // totalAmount gửi kèm để server báo lại nếu số tiền khách đang thấy không còn đúng
         const order = await api.createOrder({
             code: state.orderCode,
             customerInfo,
-            items: orderItems,
-            subtotal: totals.subtotal,
-            discount: totals.discount,
+            items: orderItems.map(({ id, name, quantity }) => ({ id, name, quantity })),
             couponCode: coupon ? coupon.code : null,
-            shippingFee: totals.shippingFee,
             totalAmount: totals.total,
             paymentMethod,
-            paymentStatus: 'Chưa thanh toán',
-            status: ui.ORDER_STATUS.PENDING,
-            stockApplied: false, // Quản lý duyệt mới trừ kho
-            userId: auth.currentUser()?.id || null, // đơn của thành viên hiện ở trang Tài khoản
-            timestamp: new Date().toISOString()
         });
 
         cart.clearCart();
         updateCartIcon();
 
         // Email xác nhận cho khách + bản sao báo đơn mới cho cửa hàng; lỗi gửi email không làm hỏng đơn đã tạo
-        if (isEmailConfigured()) {
+        if (isEmailConfigured() && customerInfo.email) {
             submitButton.textContent = 'Đang gửi email xác nhận...';
             if (await sendOrderEmail(order)) await api.updateOrder(order.id, { emailSent: true }).catch(() => {});
             else toast('Đơn đã tạo nhưng chưa gửi được email xác nhận.', 'info');
@@ -860,7 +888,7 @@ async function handleCheckoutSubmit(event, state, address) {
         window.location.hash = `#/order/${order.id}`;
     } catch (error) {
         console.error('Lỗi không thể gửi đơn hàng:', error);
-        toast('Đã có lỗi xảy ra khi đặt hàng. Vui lòng thử lại!', 'error');
+        toast(error.message || 'Đã có lỗi xảy ra khi đặt hàng. Vui lòng thử lại!', 'error');
         setBusy(false);
     }
 }
@@ -946,11 +974,9 @@ async function lookupView() {
             btn.disabled = true;
             const result = document.getElementById('lookup-result');
             try {
-                const order = await api.findOrderByCode(form.code.value.trim().replace(/^#/, '').toUpperCase())
-                    || await api.findOrderByCode(form.code.value.trim().replace(/^#/, ''));
-                // Chỉ hiện đơn khi số điện thoại khớp để người khác không xem được đơn của bạn
-                const match = order && normalizePhone(order.customerInfo?.phone) === normalizePhone(form.phone.value) ? order : null;
-                result.innerHTML = ui.OrderLookupResult(match);
+                // Server chỉ trả đơn khi số điện thoại khớp, để người khác không xem được đơn của bạn
+                const order = await api.findOrderByCode(form.code.value.trim(), normalizePhone(form.phone.value));
+                result.innerHTML = ui.OrderLookupResult(order);
             } catch (error) {
                 toast(error.message, 'error');
             } finally {
@@ -983,7 +1009,13 @@ function updateAccountLink() {
     const user = auth.currentUser();
     const link = document.getElementById('account-link');
     const label = document.getElementById('account-label');
-    if (user) {
+    // Quản lý chỉ dùng trang quản lý: ẩn tìm kiếm, giỏ hàng, yêu thích, danh mục, chat (CSS body.is-manager)
+    document.body.classList.toggle('is-manager', auth.isManager());
+    if (auth.isManager()) {
+        link.href = '#/admin';
+        link.setAttribute('aria-label', 'Trang quản lý');
+        label.innerHTML = 'Trang<br>quản lý';
+    } else if (user) {
         const firstName = String(user.name || '').trim().split(/\s+/).pop();
         link.href = '#/tai-khoan';
         link.setAttribute('aria-label', `Tài khoản của ${user.name}`);
@@ -995,9 +1027,10 @@ function updateAccountLink() {
     }
 }
 
-function afterLogin(user) {
-    auth.setSession(user);
+function afterLogin({ user, token }) {
+    auth.setSession(user, token);
     updateAccountLink();
+    wishlist.syncWishlist().catch(error => console.error(error));
     const next = NEXT_PAGES[hashParams().get('next')];
     window.location.hash = next && (next !== '#/admin' || auth.isManager()) ? next
         : auth.isManager() ? '#/admin' : '#/tai-khoan';
@@ -1016,7 +1049,52 @@ async function authView(mode) {
         if (next) app.querySelectorAll('.auth-tabs a, .auth-switch a').forEach(a => { a.href += `?next=${encodeURIComponent(next)}`; });
         if (mode === 'login') bindLoginForm();
         else bindRegisterForm();
+        mountGoogleButton(mode);
     };
+}
+
+// ----- Đăng nhập bằng Google (Google Identity Services) -----
+
+let googleScript = null;
+const loadGoogleScript = () => googleScript ||= new Promise((resolve, reject) => {
+    if (window.google?.accounts?.id) return resolve();
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.onload = resolve;
+    script.onerror = () => { googleScript = null; reject(new Error('Không tải được thư viện đăng nhập Google.')); };
+    document.head.appendChild(script);
+});
+
+async function mountGoogleButton(mode) {
+    if (!isGoogleLoginConfigured()) return;
+    try {
+        await loadGoogleScript();
+    } catch (error) {
+        console.error(error); // mất mạng → vẫn đăng nhập bằng email được
+        return;
+    }
+    const box = document.getElementById('social-login');
+    const target = document.getElementById('google-signin-btn');
+    if (!box || !target) return; // khách đã rời trang
+    box.hidden = false;
+    window.google.accounts.id.initialize({ client_id: SHOP.googleClientId, callback: handleGoogleCredential });
+    window.google.accounts.id.renderButton(target, {
+        theme: 'outline', size: 'large', shape: 'pill', locale: 'vi',
+        text: mode === 'login' ? 'signin_with' : 'signup_with',
+        width: Math.min(target.offsetWidth || 320, 400),
+    });
+}
+
+/** Google trả về ID token → server xác minh với Google, rồi tìm / liên kết / tạo tài khoản */
+async function handleGoogleCredential({ credential }) {
+    try {
+        const session = await api.loginWithGoogle(credential);
+        toast(`Xin chào ${session.user.name}! 💕`);
+        afterLogin(session);
+    } catch (error) {
+        toast(error.message, 'error');
+    }
 }
 
 function bindLoginForm() {
@@ -1025,17 +1103,16 @@ function bindLoginForm() {
         e.preventDefault();
         const btn = form.querySelector('button[type="submit"]');
         btn.disabled = true;
+        formAlert(form);
         try {
-            const user = await api.findUser(form.identifier.value);
-            if (!(await auth.verifyPassword(form.password.value, user))) {
-                toast('Sai tài khoản hoặc mật khẩu.', 'error');
-                form.password.value = '';
-                return;
-            }
-            toast(`Xin chào ${user.name}! 💕`);
-            afterLogin(user);
+            // Server kiểm tra mật khẩu và cấp token
+            const session = await api.login(form.identifier.value, form.password.value);
+            toast(`Xin chào ${session.user.name}! 💕`);
+            afterLogin(session);
         } catch (error) {
-            toast(error.message, 'error');
+            formAlert(form, error.message);
+            form.password.value = '';
+            form.password.focus();
         } finally {
             btn.disabled = false;
         }
@@ -1056,25 +1133,18 @@ function bindRegisterForm() {
         const error = !data.name ? 'Vui lòng nhập họ và tên.'
             : auth.passwordError(password)
             || (password !== form.confirm.value ? 'Mật khẩu nhập lại chưa khớp.' : '');
-        if (error) return toast(error, 'error');
+        formAlert(form, error);
+        if (error) return;
 
         const btn = form.querySelector('button[type="submit"]');
         btn.disabled = true;
         try {
-            if (await api.findUser(data.email)) return toast('Email này đã được đăng ký. Bạn đăng nhập nhé!', 'error');
-            if (await api.findUser(data.phone)) return toast('Số điện thoại này đã được đăng ký.', 'error');
-            const salt = auth.randomSalt();
-            const user = await api.createUser({
-                ...data,
-                role: auth.ROLES.CUSTOMER, // đăng ký chỉ tạo khách hàng; quyền quản lý do Quản lý cấp
-                salt,
-                passwordHash: await auth.hashPassword(password, salt),
-                createdAt: new Date().toISOString(),
-            });
+            // Server kiểm tra trùng email/SĐT, băm mật khẩu và chỉ tạo tài khoản khách hàng
+            const session = await api.register({ ...data, password });
             toast('Tạo tài khoản thành công! 🎉');
-            afterLogin(user);
+            afterLogin(session);
         } catch (error) {
-            toast(error.message, 'error');
+            formAlert(form, error.message);
         } finally {
             btn.disabled = false;
         }
@@ -1087,10 +1157,10 @@ async function accountView() {
         window.location.hash = '#/dang-nhap?next=account';
         return null;
     }
-    // Lấy bản mới nhất (Quản lý có thể vừa đổi quyền)
+    // Lấy bản mới nhất (Quản lý có thể vừa đổi quyền); token hết hạn → mời đăng nhập lại
     const [user, orders] = await Promise.all([
-        api.findUser(session.email || session.username || session.phone).catch(() => null),
-        api.getOrdersByUser(session.id),
+        api.getMe().catch(() => null),
+        api.getMyOrders().then(list => list.filter(o => o.userId === session.id)).catch(() => []),
     ]);
     if (!user) {
         auth.clearSession();
@@ -1103,13 +1173,54 @@ async function accountView() {
         setTitle('Tài khoản');
         app.innerHTML = `<div class="container">${ui.AccountPage(user, sortNewestOrders(orders), auth.isManager())}</div>`;
         document.getElementById('logout-btn').addEventListener('click', logout);
+        document.getElementById('profile-form')?.addEventListener('submit', e => {
+            e.preventDefault();
+            const { name, email, phone } = Object.fromEntries(new FormData(e.target));
+            saveAccount(e.target, { name, email, phone }, 'Đã lưu thông tin tài khoản');
+        });
+        document.getElementById('password-form')?.addEventListener('submit', e => {
+            e.preventDefault();
+            const { currentPassword, newPassword, confirm } = Object.fromEntries(new FormData(e.target));
+            const error = auth.passwordError(newPassword) || (newPassword !== confirm ? 'Mật khẩu nhập lại không khớp.' : '');
+            formAlert(e.target, error);
+            if (error) return;
+            saveAccount(e.target, { currentPassword, newPassword }, 'Đã cập nhật mật khẩu');
+        });
+        app.querySelectorAll('[data-cancel-order]').forEach(button => button.addEventListener('click', async () => {
+            if (!confirm(`Hủy đơn #${button.dataset.code}? Đơn đã hủy không khôi phục được.`)) return;
+            button.disabled = true;
+            try {
+                await api.orderAction(button.dataset.cancelOrder, 'cancel');
+                toast(`Đã hủy đơn #${button.dataset.code}`, 'info');
+            } catch (error) {
+                toast(error.message, 'error'); // VD: Quản lý vừa duyệt đơn
+            }
+            router();
+        }));
     };
+}
+
+/** Gửi form tài khoản; thành công thì cập nhật phiên (tên trên header) và vẽ lại trang */
+async function saveAccount(form, data, message) {
+    const button = form.querySelector('[type="submit"]');
+    button.disabled = true;
+    formAlert(form);
+    try {
+        auth.setSession(await api.updateMe(data));
+        updateAccountLink();
+        toast(message);
+        router();
+    } catch (error) {
+        formAlert(form, error.message);
+        button.disabled = false;
+    }
 }
 
 const sortNewestOrders = orders => [...orders].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
 function logout() {
     auth.clearSession();
+    wishlist.clearWishlist();
     updateAccountLink();
     toast('Đã đăng xuất. Hẹn gặp lại bạn! 👋', 'info');
     window.location.hash = '#/';
@@ -1178,6 +1289,7 @@ app.addEventListener('click', async (e) => {
         button.textContent = 'Đã thêm ✓';
         setTimeout(() => { button.textContent = 'Thêm vào giỏ'; }, 1400);
         toast('Đã thêm vào giỏ hàng 🛍️');
+        if (window.location.hash === '#/cart') renderCart(); // thêm từ gợi ý ở giỏ trống → hiện giỏ ngay
     } catch (error) {
         toast('Không thể thêm sản phẩm vào giỏ hàng!', 'error');
     } finally {
@@ -1244,7 +1356,15 @@ async function init() {
     wishlist.updateWishCount();
     updateAccountLink();
     // Nội dung do Quản lý chỉnh; lỗi tải thì dùng mặc định để trang vẫn chạy
-    applySettings(await api.getSettings().catch(() => ({})));
+    const [shopSettings, publicConfig] = await Promise.all([
+        api.getSettings().catch(() => ({})),
+        api.getPublicConfig().catch(() => ({})), // Client ID đăng nhập Google (GOOGLE_CLIENT_ID trong .env)
+        wishlist.syncWishlist().catch(() => {}), // đã đăng nhập: lấy danh sách yêu thích của tài khoản
+    ]);
+    SHOP.googleClientId = publicConfig.googleClientId || '';
+    applySettings(shopSettings);
+    // Chỉ hiện nút "Tư vấn AI" khi script đã có API key Gemini (không chặn trang trong lúc chờ)
+    if (isChatConfigured()) api.getScriptStatus().then(status => status.chatbot && initChat()).catch(() => {});
     router();
     window.addEventListener('hashchange', router);
 }

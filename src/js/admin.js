@@ -3,8 +3,7 @@
  * Đơn hàng (duyệt/hủy/giao), Sản phẩm (thêm/sửa/xóa), Mã giảm giá, Nội dung trang (banner, thông báo, phí ship...),
  * Tài khoản (xem người dùng, cấp/gỡ quyền quản lý). Đăng nhập dùng chung trang #/dang-nhap (auth.js).
  *
- * Lưu ý: phân quyền chỉ chặn ở giao diện, json-server không có xác thực nên API vẫn mở;
- * muốn bảo mật thật cần backend có đăng nhập + phân quyền.
+ * Server kiểm tra token và quyền Quản lý ở mọi API ghi dữ liệu (server/auth.js); giao diện chỉ ẩn/hiện cho tiện.
  */
 
 import * as api from './api.js';
@@ -58,7 +57,6 @@ export function createAdmin(ctx) {
                     </div>
                     <div class="admin-head-actions">
                         ${canAskNotify() ? '<button type="button" class="btn btn-secondary" id="admin-notify-btn">Bật thông báo trình duyệt</button>' : ''}
-                        <a href="#/" class="btn btn-secondary">Xem trang web</a>
                         <button type="button" class="btn btn-secondary" id="admin-logout-btn">Đăng xuất</button>
                     </div>
                 </div>
@@ -102,7 +100,7 @@ export function createAdmin(ctx) {
         // Kiểm tra lại quyền với dữ liệu mới nhất (Quản lý khác có thể vừa gỡ quyền)
         const me = auth.currentUser();
         if (me?.role === auth.ROLES.MANAGER) {
-            const fresh = await api.findUser(me.email || me.username || me.phone).catch(() => null);
+            const fresh = await api.getMe().catch(() => null);
             if (fresh) auth.setSession(fresh);
             else auth.clearSession();
         }
@@ -203,7 +201,7 @@ export function createAdmin(ctx) {
                     <span class="status-badge">${esc(order.status || ORDER_STATUS.PENDING)}</span>
                     <time>${new Date(order.timestamp).toLocaleString('vi-VN')}</time>
                 </header>
-                <p><strong>${esc(info.name)}</strong> · ${esc(info.phone)} · ${esc(info.email)}</p>
+                <p><strong>${esc(info.name)}</strong> · ${esc(info.phone)}${info.email ? ` · ${esc(info.email)}` : ''}</p>
                 <p>${esc(info.address)}</p>
                 ${info.note ? `<p class="admin-note">📝 ${esc(info.note)}</p>` : ''}
                 <ul class="admin-items">
@@ -222,42 +220,20 @@ export function createAdmin(ctx) {
         `;
     }
 
-    /** Cộng/trừ tồn kho theo đơn (sign = -1: trừ kho khi duyệt đơn, +1: hoàn kho khi hủy đơn đã trừ kho) */
-    async function applyStock(order, sign) {
-        const latest = await Promise.all(order.items.map(i => api.getProductById(i.id)));
-        if (sign < 0) {
-            const k = order.items.findIndex((item, idx) => latest[idx].stock < item.quantity);
-            if (k !== -1) throw new Error(`"${order.items[k].name}" chỉ còn ${latest[k].stock} trong kho, không đủ để duyệt đơn.`);
-        }
-        await Promise.all(order.items.map((item, idx) => api.updateProduct(item.id, {
-            stock: latest[idx].stock + sign * item.quantity,
-            soldCount: Math.max(0, (latest[idx].soldCount || 0) - sign * item.quantity),
-        })));
-    }
-
+    // Server trừ / hoàn kho và đổi trạng thái trong một giao dịch (POST /api/orders/:id/approve | cancel | deliver)
     const ORDER_ACTIONS = {
         async approve(order) {
-            // Chỉ trừ kho khi đơn chưa trừ (stockApplied === false)
-            if (order.stockApplied === false) await applyStock(order, -1);
-            const updated = await api.updateOrder(order.id, {
-                status: ORDER_STATUS.SHIPPING,
-                stockApplied: true,
-                approvedAt: new Date().toISOString(),
-                // Chuyển khoản: Quản lý đã đối soát tiền trước khi duyệt
-                ...(order.paymentMethod === 'bank' ? { paymentStatus: 'Đã thanh toán' } : {}),
-            });
+            const updated = await api.orderAction(order.id, 'approve');
             ctx.notifyCustomer(updated); // báo khách đơn đang giao (lỗi email không chặn thao tác)
             return `Đã duyệt đơn #${orderCodeOf(order)}, chuyển sang giao hàng.`;
         },
         async cancel(order) {
             if (!confirm(`Từ chối và hủy đơn #${orderCodeOf(order)}?`)) return null;
-            if (order.stockApplied !== false) await applyStock(order, +1); // đơn đã trừ kho thì hoàn lại kho
-            const updated = await api.updateOrder(order.id, { status: ORDER_STATUS.CANCELLED, stockApplied: false, cancelledAt: new Date().toISOString() });
-            ctx.notifyCustomer(updated);
+            ctx.notifyCustomer(await api.orderAction(order.id, 'cancel'));
             return `Đã hủy đơn #${orderCodeOf(order)}.`;
         },
         async deliver(order) {
-            await api.updateOrder(order.id, { status: ORDER_STATUS.DONE, paymentStatus: 'Đã thanh toán', deliveredAt: new Date().toISOString() });
+            await api.orderAction(order.id, 'deliver');
             return `Đơn #${orderCodeOf(order)} đã giao thành công.`;
         },
     };
@@ -326,7 +302,7 @@ export function createAdmin(ctx) {
                     <tbody>
                         ${list.map(p => `
                             <tr>
-                                <td class="ap-product"><img src="${esc(p.image)}" alt="" loading="lazy"><div><strong>${esc(p.name)}</strong><span>${esc(p.brand)}</span></div></td>
+                                <td class="ap-product"><img src="${esc(p.image)}" alt="" loading="lazy"><div><strong>${esc(p.name)}</strong><span>#${esc(p.id)} · ${esc(p.brand)}</span></div></td>
                                 <td>${esc(ui.CATEGORY_NAMES[p.category] || p.category)}</td>
                                 <td>${formatPrice(p.price)}${p.originalPrice > p.price ? `<br><s>${formatPrice(p.originalPrice)}</s>` : ''}</td>
                                 <td class="${p.stock <= 0 ? 'stock-out' : p.stock <= LOW_STOCK ? 'stock-low' : ''}">${p.stock}</td>
@@ -546,6 +522,9 @@ export function createAdmin(ctx) {
                 </div>
                 <div class="form-group"><label for="sf-heroRotating">Cụm từ đổi luân phiên sau chữ "cho" (mỗi dòng một cụm)</label>
                     <textarea id="sf-heroRotating" name="heroRotating" rows="4">${esc((s.heroRotating || []).join('\n'))}</textarea></div>
+                <div class="form-group"><label for="sf-heroProducts">Sản phẩm trên banner (mã sản phẩm)</label>
+                    <input id="sf-heroProducts" name="heroProducts" value="${esc((s.heroProducts || []).join(', '))}" placeholder="VD: 42, 38, 46, 79, 83" maxlength="100" aria-describedby="sf-heroProducts-hint">
+                    <small id="sf-heroProducts-hint">Mã là số #… ở mục Sản phẩm, cách nhau dấu phẩy, tối đa 5; món đầu đứng giữa. Để trống: tự chọn món Nổi bật rồi món giảm nhiều.</small></div>
                 <div class="form-group"><label for="sf-heroSubtitle">Mô tả dưới tiêu đề</label>
                     <textarea id="sf-heroSubtitle" name="heroSubtitle" rows="3" maxlength="300">${esc(s.heroSubtitle)}</textarea></div>
 
@@ -559,7 +538,6 @@ export function createAdmin(ctx) {
                     ${input('contactEmail', 'Email liên hệ', 'type="email" maxlength="100"')}
                 </div>
                 <div class="form-actions">
-                    <a href="#/" class="btn btn-secondary">Xem trang chủ</a>
                     <button type="submit" class="btn">Lưu nội dung</button>
                 </div>
             </form>
@@ -576,6 +554,7 @@ export function createAdmin(ctx) {
                 heroEyebrow: f.get('heroEyebrow').trim(),
                 heroTitle: f.get('heroTitle').trim(),
                 heroRotating: f.get('heroRotating').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 8),
+                heroProducts: f.get('heroProducts').split(/[\s,]+/).filter(Boolean).slice(0, 5),
                 heroSubtitle: f.get('heroSubtitle').trim(),
                 shippingFee: Number(f.get('shippingFee')) || 0,
                 freeShipThreshold: Number(f.get('freeShipThreshold')) || 0,

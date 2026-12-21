@@ -23,6 +23,15 @@ gửi email xác nhận cho khách và gửi bản sao (BCC) về Gmail cửa h�
 
 Đặt thử một đơn với email của bạn: trang "Đặt hàng thành công" sẽ ghi "Email xác nhận đã được gửi tới ...".
 
+## Bật chatbot tư vấn AI (Gemini API)
+
+Cùng script này còn làm cầu nối gọi Gemini cho nút **Tư vấn AI** trên web:
+1. Lấy API key miễn phí tại https://aistudio.google.com/apikey.
+2. Apps Script → **Cài đặt dự án** → **Thuộc tính tập lệnh** → thêm `GEMINI_API_KEY` = key vừa lấy.
+   (Không dán key vào `Code.gs` hay mã web: key để ở đây chỉ chủ script thấy.)
+3. Triển khai phiên bản mới (mục dưới), cho phép quyền "kết nối tới dịch vụ bên ngoài".
+4. Mở URL Web app: thấy `"chatbot": true` là được.
+
 ## Khi sửa `Code.gs`
 
 Sửa xong phải **Triển khai → Quản lý bản triển khai → Chỉnh sửa (bút chì) → Phiên bản: Phiên bản mới → Triển khai**

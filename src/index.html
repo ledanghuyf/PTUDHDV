@@ -12,7 +12,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,800&family=Playfair+Display:ital,wght@0,700;1,700&display=swap">
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -83,40 +83,55 @@
         <div class="container">
             <div class="footer-content">
                 <div class="footer-brand">
-                    <h4>Cosmetics Store</h4>
-                    <p>Mỹ phẩm chính hãng cho làn da khỏe đẹp mỗi ngày.</p>
+                    <a href="#/" class="footer-logo" aria-label="Cosmetics Store - Trang chủ">
+                        <svg viewBox="0 0 48 48" aria-hidden="true">
+                            <circle cx="24" cy="24" r="23" fill="#fff"/>
+                            <path d="M24 9c-3.6 4.6-9 10.6-9 17a9 9 0 0 0 18 0c0-6.4-5.4-12.4-9-17z" fill="var(--rose)"/>
+                            <path d="M24 37.5V21.5M24 26.5c-2.6-1-4.4-3.2-4.8-5.8M24 30.5c2.6-1 4.4-3.2 4.8-5.8" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+                        </svg>
+                        <span>Cosmetics Store</span>
+                    </a>
+                    <p>Mỹ phẩm chính hãng cho làn da khỏe đẹp mỗi ngày. Giá niêm yết rõ ràng, giao hàng toàn quốc, thanh toán khi nhận hàng hoặc quét VietQR.</p>
                 </div>
 
-                <div class="footer-col">
-                    <h4>Danh mục</h4>
+                <nav class="footer-col" aria-label="Mua sắm">
+                    <h4>Mua sắm</h4>
                     <ul>
+                        <li><a href="#/products">Tất cả sản phẩm</a></li>
+                        <li><a href="#/products?sort=discount">Khuyến mãi</a></li>
                         <li><a href="#/products?category=serum">Serum</a></li>
                         <li><a href="#/products?category=kem-duong">Kem dưỡng</a></li>
                         <li><a href="#/products?category=chong-nang">Chống nắng</a></li>
-                        <li><a href="#/products?category=sua-rua-mat">Sữa rửa mặt</a></li>
-                        <li><a href="#/products?category=tay-trang">Tẩy trang</a></li>
                         <li><a href="#/products?category=son-moi">Son môi</a></li>
                         <li><a href="#/products?category=trang-diem">Trang điểm</a></li>
                     </ul>
-                </div>
+                </nav>
+
+                <nav class="footer-col" aria-label="Hỗ trợ khách hàng">
+                    <h4>Hỗ trợ khách hàng</h4>
+                    <ul>
+                        <li><a href="#/tra-cuu">Tra cứu đơn hàng</a></li>
+                        <li><a href="#/tai-khoan">Tài khoản của tôi</a></li>
+                        <li><a href="#/wishlist">Sản phẩm yêu thích</a></li>
+                        <li><a href="#/cart">Giỏ hàng</a></li>
+                    </ul>
+                </nav>
 
                 <div class="footer-col">
                     <h4>Liên hệ</h4>
-                    <p>Email: <a id="footer-email" href="mailto:contact@cosmeticsstore.com">contact@cosmeticsstore.com</a></p>
-                    <p>Hotline: <span id="footer-hotline">1900-xxxx</span></p>
-                    <p><a href="#/tra-cuu">Tra cứu đơn hàng</a></p>
-                    <p><a href="#/tai-khoan">Tài khoản của tôi</a></p>
-                    <p><a href="#/admin">Quản lý cửa hàng</a></p>
-                </div>
-
-                <div class="footer-col footer-student">
-                    <h4>Thông tin sinh viên</h4>
-                    <p><strong>Lê Đăng Huy</strong> – MSSV 110123013</p>
-                    <p><strong>Phan Trần Trường Huy</strong> – MSSV 110123014</p>
-                    <p>Lớp DA23TTA</p>
+                    <ul class="footer-contact">
+                        <li><span>Hotline</span><strong id="footer-hotline">1900-xxxx</strong></li>
+                        <li><span>Email</span><a id="footer-email" href="mailto:contact@cosmeticsstore.com">contact@cosmeticsstore.com</a></li>
+                    </ul>
                 </div>
             </div>
-            <p class="copyright">&copy; 2025 Cosmetics Store. Môn Phát triển ứng dụng hướng dịch vụ – dữ liệu dùng cho mục đích học tập.</p>
+            <div class="footer-bottom">
+                <p class="copyright">&copy; <span id="footer-year">2026</span> Cosmetics Store. Mỹ phẩm chính hãng.</p>
+                <ul class="footer-pay" aria-label="Phương thức thanh toán">
+                    <li>COD</li>
+                    <li>VietQR</li>
+                </ul>
+            </div>
         </div>
     </footer>
 
